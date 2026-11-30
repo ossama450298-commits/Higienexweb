@@ -150,9 +150,12 @@
     } catch (e) { /* sense llista */ }
     return defecte;
   }
+  // El formatador es crea una sola vegada per idioma (crear-ne un per cada preu alentia la portada).
+  var formatsEur = {};
   function eur(n) {
     var loc = { ca: 'ca-ES', es: 'es-ES', en: 'en-GB', fr: 'fr-FR', de: 'de-DE', ar: 'ar-u-nu-latn' }[lang()];
-    return Number(n).toLocaleString(loc, { style: 'currency', currency: 'EUR' });
+    if (!formatsEur[loc]) formatsEur[loc] = new Intl.NumberFormat(loc, { style: 'currency', currency: 'EUR' });
+    return formatsEur[loc].format(Number(n));
   }
   function portadaHTML() {
     var cards = DEST.map(function (p) {
@@ -448,6 +451,8 @@
     });
   }
   function carregarDiferit() {
+    // Llibreria de codis QR (factures, fitxes i PDF): tothom que la fa servir comprova si ja hi és.
+    if (!window.QRCode) carregar('vendor/qrcode.min.js').catch(function () { /* els QR tenen alternativa */ });
     // Respostes de l'assistent virtual: només fan falta quan s'obre el xat.
     carregar('monica-i18n-data.js?v=20261123c').catch(function () { /* el xat té respostes de reserva */ });
     // Tot el que fa PDF (llibreries i scripts propis) es carrega després de la portada, en ordre.

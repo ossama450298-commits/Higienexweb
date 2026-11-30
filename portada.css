@@ -309,3 +309,19 @@ h1, h2, h3, .cat-banner h2, section h2 { font-family: 'Archivo', -apple-system, 
   footer .footer-bottom-bar a, .hx-intern a { display: inline-block; min-height: 36px; line-height: 36px; padding: 0 0.3rem; }
   #mainNav .nav-inner > .logo { display: inline-flex; align-items: center; min-height: 44px; }
 }
+
+/* ---------- Avís de cookies i botó de contacte ----------
+   Mentre l'avís és obert, deixa lliure la cantonada del botó de contacte (a la dreta; a l'esquerra en
+   àrab, per això «inline-end»). L'amplada reservada és la del botó més el seu marge (disseny.css). */
+@media (max-width: 1180px) {
+  .hg-cookie-modal { padding-inline-end: calc(1.25rem + 58px + 0.75rem) !important; }
+}
+@media (max-width: 760px) {
+  .hg-cookie-modal { padding-inline-end: calc(1rem + 48px + 0.6rem) !important; }
+  /* El quadre és més estret: el text s'hi ajusta i, si els dos botons no hi caben, el segon baixa de línia. */
+  .hg-cookie-modal .hg-cookie-box { grid-template-columns: minmax(0, 1fr); }
+  .hg-cookie-modal .hg-cookie-btns { flex-wrap: wrap !important; }
+}
+/* I el botó i el panell de contacte, mentre l'avís és obert, queden per sobre (el panell és més alt que l'avís). */
+body:has(#hgCookieModal.active) #hxChatLauncher,
+body:has(#hgCookieModal.active) #hxContacte { z-index: 999991 !important; }
