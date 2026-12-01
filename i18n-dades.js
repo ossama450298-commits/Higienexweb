@@ -571,7 +571,7 @@ var HX_I18N = {
   t504: { ca: 'Empresa (opcional)', es: 'Empresa (opcional)', en: 'Company (optional)', fr: 'Entreprise (optionnel)', de: 'Unternehmen (optional)', ar: 'الشركة (اختياري)' },
   t505: { ca: 'Escriu la teva pregunta...', es: 'Escribe tu pregunta...', en: 'Type your question...', fr: 'Écrivez votre question...', de: 'Schreiben Sie Ihre Frage...', ar: 'اكتب سؤالك...' },
   t506: { ca: 'Explica\'ns les teves necessitats d\'higiene professional...', es: 'Cuéntanos tus necesidades de higiene profesional...', en: 'Tell us about your professional hygiene needs...', fr: 'Décrivez-nous vos besoins en hygiène professionnelle...', de: 'Beschreiben Sie uns Ihre professionellen Hygienebedürfnisse...', ar: 'أخبرنا باحتياجاتك في النظافة المهنية...' },
-  t507: { ca: 'Mínim 6 caràcters', es: 'Mínimo 6 caracteres', en: 'Minimum 6 characters', fr: 'Minimum 6 caractères', de: 'Mindestens 6 Zeichen', ar: '6 أحرف على الأقل' },
+  t507: { ca: 'Mínim 8 caràcters', es: 'Mínimo 8 caracteres', en: 'Minimum 8 characters', fr: 'Minimum 8 caractères', de: 'Mindestens 8 Zeichen', ar: '8 أحرف على الأقل' },
   t508: { ca: 'Nom complet', es: 'Nombre completo', en: 'Full name', fr: 'Nom complet', de: 'Vollständiger Name', ar: 'الاسم الكامل' },
   t509: { ca: 'Nom del producte', es: 'Nombre del producto', en: 'Product name', fr: 'Nom du produit', de: 'Produktname', ar: 'اسم المنتج' },
   t510: { ca: 'Nom/Email', es: 'Nombre/Email', en: 'Name/Email', fr: 'Nom/Email', de: 'Name/E-Mail', ar: 'الاسم/البريد الإلكتروني' },

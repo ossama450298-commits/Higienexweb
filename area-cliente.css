@@ -256,3 +256,11 @@ html.hxm-oberta #hxMoniBtn { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .hxg-luz { transition: none; } }
 @media (prefers-reduced-motion: reduce) { #hxArea * { scroll-behavior: auto !important; } }
+
+/* Privacitat (RGPD) */
+#hxArea .hxa-priv .hxa-acc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+#hxArea .hxa-btn.hxa-perill { background: #fff; color: #B91C1C; border-color: #F3C4C4; }
+#hxArea .hxa-btn.hxa-perill:hover { background: #FEF2F2; border-color: #B91C1C; }
+#hxArea .hxa-esb button.hxa-perill { background: #B91C1C; color: #fff; border-color: #B91C1C; }
+#hxArea .hxa-esb { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--a-line); }
+#hxArea .hxa-esb p:first-child { color: #7F1D1D; font-size: 0.88rem; }

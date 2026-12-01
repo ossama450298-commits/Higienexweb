@@ -38,6 +38,15 @@
 
   function carregar() {
     if (!logat()) { FAV.llista = []; FAV.carregat = true; pintarCors(); return; }
+    // en iniciar sessió: si el cistell és buit es recupera el del compte; si no, es guarda al compte
+    // (recordatori de cistell oblidat). Si s'hi ha arribat des del correu, s'obre el cistell.
+    var rec = typeof window.hxRecuperarCarret === 'function' ? window.hxRecuperarCarret() : Promise.resolve();
+    rec.then(function () {
+      if (typeof window.hxSincronitzarCarret === 'function') window.hxSincronitzarCarret();
+      var obrir = false;
+      try { obrir = sessionStorage.getItem('hx_obrir_carret') === '1'; sessionStorage.removeItem('hx_obrir_carret'); } catch (e) { obrir = false; }
+      if (obrir && typeof window.openCartDrawer === 'function') window.openCartDrawer();
+    });
     window.hxApi('/cuenta/favoritos').then(function (d) {
       FAV.llista = (d && d.favoritos) || [];
       FAV.carregat = true;

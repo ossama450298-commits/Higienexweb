@@ -833,7 +833,7 @@ async function registerUser() {
   var cif=cifEl?cifEl.value.trim():'';
   var sector=document.getElementById('regSector').value;
   if (!name||!email||!password) { alert('Omple tots els camps obligatoris.'); return; }
-  if (password.length<6) { alert('La contrasenya ha de tenir minim 6 caracters.'); return; }
+  if (password.length<8) { alert('La contrasenya ha de tenir minim 8 caracters.'); return; }
   _registerInFlight = true;
   var refActiu = hxCodiReferitActiu();
   var res;
@@ -1182,7 +1182,55 @@ try {
 } catch(e) { cart = {}; }
 function guardarCarret() {
   try { localStorage.setItem('hx_cart', JSON.stringify(cart)); } catch(e) {}
+  hxSincronitzarCarret();
 }
+// Amb sessió de client, el cistell també es guarda al servidor (amb un petit retard per agrupar
+// canvis): si el deixa més de 24 h sense comprar, rep un sol recordatori per email.
+var _hxCarretTimer = null, _hxCarretUltim = null;
+function hxSincronitzarCarret() {
+  if (!window.HX_USER || window.HX_USER.role === 'admin' || typeof hxApiToken !== 'function' || !hxApiToken()) return;
+  clearTimeout(_hxCarretTimer);
+  _hxCarretTimer = setTimeout(function () {
+    var items = Object.keys(cart).map(function (k) { return { name: k, qty: cart[k].qty }; });
+    var txt = JSON.stringify(items);
+    if (txt === _hxCarretUltim) return;
+    _hxCarretUltim = txt;
+    hxApi('/cuenta/carrito', { method: 'POST', body: { items: items } }).catch(function () { _hxCarretUltim = null; });
+  }, 1500);
+}
+window.hxSincronitzarCarret = hxSincronitzarCarret;
+// En iniciar sessió amb el cistell buit (p. ej. des del mòbil, amb l'enllaç del correu), es recupera
+// el cistell guardat al compte.
+function hxRecuperarCarret() {
+  if (Object.keys(cart).length || !window.HX_USER || window.HX_USER.role === 'admin' || !hxApiToken()) return Promise.resolve();
+  return hxApi('/cuenta/carrito').then(function (d) {
+    if (Object.keys(cart).length) return;
+    var n = 0;
+    (d && d.items || []).forEach(function (it) {
+      var p = (window.PRODUCTS || PRODUCTS || []).filter(function (x) { return x.name === it.name; })[0];
+      if (!p) return;
+      cart[it.name] = { qty: +it.qty || 1, price: +p.price };
+      recalcCartLine(it.name);
+      n++;
+    });
+    if (n) { _hxCarretUltim = JSON.stringify(Object.keys(cart).map(function (k) { return { name: k, qty: cart[k].qty }; })); renderCart(); }
+  }).catch(function () { /* sense connexió: es queda com està */ });
+}
+window.hxRecuperarCarret = hxRecuperarCarret;
+// Enllaç del correu «Has deixat productes al cistell» (?carrito=1): obre el cistell
+window.addEventListener('load', function () {
+  if (!/[?&]carrito=1\b/.test(location.search)) return;
+  setTimeout(function () {
+    try { history.replaceState(history.state, '', location.pathname); } catch (e) { /* sense historial */ }
+    if (window.HX_USER && hxApiToken()) {
+      hxRecuperarCarret().then(function () { if (typeof openCartDrawer === 'function') openCartDrawer(); });
+    } else {
+      // sense sessió (p. ej. un altre dispositiu): primer cal entrar; després s'obre el cistell
+      try { sessionStorage.setItem('hx_obrir_carret', '1'); } catch (e) { /* sense emmagatzematge */ }
+      if (typeof openAuthModal === 'function') { openAuthModal(); if (typeof switchTab === 'function') switchTab('login'); }
+    }
+  }, 900);
+});
 function changeQty(btn, delta) {
   var n=btn.parentElement.querySelector('.qty-num');
   if(n){ var v = Math.max(0, (parseInt(n.value,10)||0)+delta); n.value = v; }

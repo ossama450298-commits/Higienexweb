@@ -94,12 +94,21 @@
     seguretat: ['Seguretat', 'Seguridad', 'Security', 'Sécurité', 'Sicherheit', 'الأمان'],
     canviarClau: ['Canviar la contrasenya', 'Cambiar la contraseña', 'Change password', 'Changer le mot de passe', 'Passwort ändern', 'تغيير كلمة المرور'],
     clauActual: ['Contrasenya actual', 'Contraseña actual', 'Current password', 'Mot de passe actuel', 'Aktuelles Passwort', 'كلمة المرور الحالية'],
-    clauNova: ['Contrasenya nova (mínim 6 caràcters)', 'Contraseña nueva (mínimo 6 caracteres)', 'New password (at least 6 characters)', 'Nouveau mot de passe (6 caractères min.)', 'Neues Passwort (mind. 6 Zeichen)', 'كلمة مرور جديدة (6 أحرف على الأقل)'],
+    privacitat: ['Privacitat i dades', 'Privacidad y datos', 'Privacy and data', 'Confidentialité et données', 'Datenschutz und Daten', 'الخصوصية والبيانات'],
+    privTxt: ['Pots descarregar totes les dades del teu compte o eliminar-lo. Les comandes i factures es conserven el temps que obliga la llei (6 anys).', 'Puedes descargar todos los datos de tu cuenta o eliminarla. Los pedidos y facturas se conservan el tiempo que obliga la ley (6 años).', 'You can download all your account data or delete your account. Orders and invoices are kept for the time required by law (6 years).', 'Vous pouvez télécharger toutes les données de votre compte ou le supprimer. Les commandes et factures sont conservées le temps exigé par la loi (6 ans).', 'Sie können alle Daten Ihres Kontos herunterladen oder es löschen. Bestellungen und Rechnungen werden so lange aufbewahrt, wie es das Gesetz vorschreibt (6 Jahre).', 'يمكنك تنزيل جميع بيانات حسابك أو حذفه. تُحفظ الطلبات والفواتير للمدة التي يفرضها القانون (6 سنوات).'],
+    descDades: ['Descarregar les meves dades', 'Descargar mis datos', 'Download my data', 'Télécharger mes données', 'Meine Daten herunterladen', 'تنزيل بياناتي'],
+    esborrar: ['Eliminar el meu compte', 'Eliminar mi cuenta', 'Delete my account', 'Supprimer mon compte', 'Mein Konto löschen', 'حذف حسابي'],
+    esbAvis: ['Això esborra el compte, els preferits, les seus, les comandes programades, les cites i les valoracions. No es pot desfer.', 'Esto borra la cuenta, los favoritos, las sedes, los pedidos programados, las citas y las valoraciones. No se puede deshacer.', 'This deletes your account, favourites, sites, scheduled orders, appointments and reviews. It cannot be undone.', 'Cela supprime le compte, les favoris, les sites, les commandes programmées, les rendez-vous et les avis. C’est irréversible.', 'Dadurch werden Konto, Favoriten, Standorte, geplante Bestellungen, Termine und Bewertungen gelöscht. Dies kann nicht rückgängig gemacht werden.', 'سيؤدي هذا إلى حذف الحساب والمفضلة والمواقع والطلبات المجدولة والمواعيد والتقييمات. لا يمكن التراجع عن ذلك.'],
+    esbClau: ['Escriu la teva contrasenya per confirmar', 'Escribe tu contraseña para confirmar', 'Enter your password to confirm', 'Saisissez votre mot de passe pour confirmer', 'Geben Sie zur Bestätigung Ihr Passwort ein', 'أدخل كلمة المرور للتأكيد'],
+    esbBoto: ['Eliminar definitivament', 'Eliminar definitivamente', 'Delete permanently', 'Supprimer définitivement', 'Endgültig löschen', 'حذف نهائي'],
+    esbFet: ['El teu compte s’ha eliminat.', 'Tu cuenta se ha eliminado.', 'Your account has been deleted.', 'Votre compte a été supprimé.', 'Ihr Konto wurde gelöscht.', 'تم حذف حسابك.'],
+    dadesFet: ['Dades descarregades.', 'Datos descargados.', 'Data downloaded.', 'Données téléchargées.', 'Daten heruntergeladen.', 'تم تنزيل البيانات.'],
+    clauNova: ['Contrasenya nova (mínim 8 caràcters)', 'Contraseña nueva (mínimo 8 caracteres)', 'New password (at least 8 characters)', 'Nouveau mot de passe (8 caractères min.)', 'Neues Passwort (mind. 8 Zeichen)', 'كلمة مرور جديدة (8 أحرف على الأقل)'],
     clauRepetir: ['Repeteix la contrasenya nova', 'Repite la contraseña nueva', 'Repeat the new password', 'Répétez le nouveau mot de passe', 'Neues Passwort wiederholen', 'كرّر كلمة المرور الجديدة'],
     desarClau: ['Desar la contrasenya', 'Guardar contraseña', 'Save password', 'Enregistrer', 'Passwort speichern', 'حفظ كلمة المرور'],
     clauDesada: ['Contrasenya canviada. Hem tancat la sessió als altres dispositius.', 'Contraseña cambiada. Hemos cerrado la sesión en los demás dispositivos.', 'Password changed. You have been logged out on your other devices.', 'Mot de passe modifié. Vos autres appareils ont été déconnectés.', 'Passwort geändert. Ihre anderen Geräte wurden abgemeldet.', 'تم تغيير كلمة المرور وتسجيل الخروج من أجهزتك الأخرى.'],
     clauMal: ['La contrasenya actual no és correcta.', 'La contraseña actual no es correcta.', 'The current password is incorrect.', 'Le mot de passe actuel est incorrect.', 'Das aktuelle Passwort ist falsch.', 'كلمة المرور الحالية غير صحيحة.'],
-    clauCurta: ['La contrasenya nova ha de tenir mínim 6 caràcters.', 'La contraseña nueva debe tener mínimo 6 caracteres.', 'The new password must have at least 6 characters.', 'Le nouveau mot de passe doit comporter au moins 6 caractères.', 'Das neue Passwort muss mindestens 6 Zeichen haben.', 'يجب أن تتكون كلمة المرور الجديدة من 6 أحرف على الأقل.'],
+    clauCurta: ['La contrasenya nova ha de tenir mínim 8 caràcters.', 'La contraseña nueva debe tener mínimo 8 caracteres.', 'The new password must have at least 8 characters.', 'Le nouveau mot de passe doit comporter au moins 8 caractères.', 'Das neue Passwort muss mindestens 8 Zeichen haben.', 'يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل.'],
     clauDiferent: ['Les dues contrasenyes noves no coincideixen.', 'Las dos contraseñas nuevas no coinciden.', 'The two new passwords do not match.', 'Les deux nouveaux mots de passe ne correspondent pas.', 'Die beiden neuen Passwörter stimmen nicht überein.', 'كلمتا المرور الجديدتان غير متطابقتين.'],
     clauIgual: ['La contrasenya nova ha de ser diferent de l’actual.', 'La contraseña nueva debe ser distinta de la actual.', 'The new password must be different from the current one.', 'Le nouveau mot de passe doit être différent de l’actuel.', 'Das neue Passwort muss sich vom aktuellen unterscheiden.', 'يجب أن تختلف كلمة المرور الجديدة عن الحالية.'],
     sessions: ['Sessions obertes', 'Sesiones abiertas', 'Open sessions', 'Sessions ouvertes', 'Offene Sitzungen', 'الجلسات المفتوحة'],
@@ -401,10 +410,18 @@
       '<p class="hxa-err" id="hxaClauErr" role="alert"></p><button type="submit" class="hxa-btn">' + esc(t('desarClau')) + '</button></form>' +
       '<div class="hxa-sess"><h3>' + esc(t('sessions')) + '</h3><p id="hxaSessTxt" class="hxa-meta">' + esc(S.sessions == null ? t('carregant') : S.sessions > 1 ? t('nSessions', S.sessions) : t('unaSessio')) + '</p>' +
       '<button type="button" class="hxa-btn sec" data-acc="tancar-altres"' + (S.sessions === 1 ? ' disabled' : '') + '>' + esc(t('tancarAltres')) + '</button></div></div>';
+    // Privacitat (RGPD): descarregar les dades i eliminar el compte
+    h += '<div role="group" class="hxa-card hxa-priv" aria-labelledby="hxaD3"><h2 id="hxaD3">' + esc(t('privacitat')) + '</h2><p class="hxa-meta">' + esc(t('privTxt')) + '</p>' +
+      '<div class="hxa-acc"><button type="button" class="hxa-btn sec" data-acc="descarregar-dades">⬇ ' + esc(t('descDades')) + '</button>' +
+      '<button type="button" class="hxa-btn hxa-perill" data-acc="esborrar-obrir" aria-expanded="' + (S.esborrar ? 'true' : 'false') + '" aria-controls="hxaEsborrar">' + esc(t('esborrar')) + '</button></div>' +
+      (S.esborrar ? '<form class="hxa-form hxa-esb" id="hxaEsborrar" novalidate><p>' + esc(t('esbAvis')) + '</p>' +
+        '<label for="hxaEC">' + esc(t('esbClau')) + '</label><input id="hxaEC" type="password" autocomplete="current-password" maxlength="200" required>' +
+        '<p class="hxa-err" id="hxaEsbErr" role="alert"></p><button type="submit" class="hxa-btn hxa-perill">' + esc(t('esbBoto')) + '</button></form>' : '') +
+      '</div>';
     setTimeout(pintarDl, 0);
     return h;
   }
-  function camp(id, txt, ac) { return '<label for="' + id + '">' + esc(txt) + '</label><input id="' + id + '" type="password" autocomplete="' + ac + '" minlength="6" maxlength="200" required>'; }
+  function camp(id, txt, ac) { return '<label for="' + id + '">' + esc(txt) + '</label><input id="' + id + '" type="password" autocomplete="' + ac + '" minlength="8" maxlength="200" required>'; }
   // Reaprofita la fitxa de perfil-empresa.js (mateixos textos i camps)
   function pintarDl() {
     var dl = document.getElementById('hxaDl');
@@ -564,6 +581,8 @@
     if (a === 'monica') { if (window.hxMonicaArea) window.hxMonicaArea.obrir(); return; }
     if (a === 'tutorial') { if (window.hxGuiaClientes) window.hxGuiaClientes.iniciar(0); return; }
     if (a === 'editar') { if (typeof window.hxEditarPerfil === 'function') window.hxEditarPerfil(); return; }
+    if (a === 'descarregar-dades') { descarregarDades(); return; }
+    if (a === 'esborrar-obrir') { S.esborrar = !S.esborrar; pintar(); var c = document.getElementById('hxaEC'); if (c) c.focus(); return; }
     if (a === 'tancar-altres') {
       api('/cuenta/cerrar-otras', { method: 'POST' }).then(function () { S.sessions = 1; toast(t('altresTancades'), '🔒'); pintar(); })
         .catch(function (e) { if (!caducada(e)) toast(t('errGen'), '⚠️'); });
@@ -591,13 +610,14 @@
     if (e.target.id === 'hxaFCerca') { S.fCerca = e.target.value; pintar(); }
   }
   function enviar(e) {
+    if (e.target.id === 'hxaEsborrar') { esborrarCompte(e); return; }
     if (e.target.id !== 'hxaClau') return;
     e.preventDefault();
     var g = function (id) { return document.getElementById(id).value; };
     var err = document.getElementById('hxaClauErr');
     var a = g('hxaCA'), n = g('hxaCN'), r = g('hxaCR');
     err.textContent = '';
-    if (n.length < 6) { err.textContent = t('clauCurta'); return; }
+    if (n.length < 8) { err.textContent = t('clauCurta'); return; }
     if (n !== r) { err.textContent = t('clauDiferent'); return; }
     if (n === a) { err.textContent = t('clauIgual'); return; }
     var btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
@@ -608,6 +628,35 @@
         err.textContent = x.status === 403 ? t('clauMal') : x.message === 'igual' ? t('clauIgual') : x.message === 'corta' ? t('clauCurta') : t('errGen');
       })
       .then(function () { btn.disabled = false; });
+  }
+
+  // RGPD: eliminar el compte (amb la contrasenya) i descarregar totes les dades
+  function esborrarCompte(e) {
+    e.preventDefault();
+    var err = document.getElementById('hxaEsbErr'), clau = document.getElementById('hxaEC').value;
+    err.textContent = '';
+    if (!clau) { err.textContent = t('clauMal'); return; }
+    var btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
+    api('/cuenta/eliminar', { method: 'POST', body: { clave: clau } })
+      .then(function () {
+        S.esborrar = false;
+        tancar();
+        try { localStorage.removeItem('hx_api_token'); } catch (x) { /* sense emmagatzematge */ }
+        if (typeof window.logout === 'function') window.logout();
+        toast(t('esbFet'), '🗑️');
+      })
+      .catch(function (x) { if (x.status === 401) { caducada(x); return; } err.textContent = x.status === 403 ? t('clauMal') : t('errGen'); btn.disabled = false; });
+  }
+  function descarregarDades() {
+    api('/cuenta/mis-datos').then(function (d) {
+      var blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'higienex-les-meves-dades-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      toast(t('dadesFet'), '⬇');
+    }).catch(function (x) { if (!caducada(x)) toast(t('errGen'), '⚠️'); });
   }
 
   /* ---------- obrir / tancar ---------- */

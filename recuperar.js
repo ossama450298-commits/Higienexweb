@@ -15,10 +15,10 @@
     enviat: ["Si hi ha un compte amb aquest correu, t'hem enviat un enllaç (val 1 hora). Mira també el correu brossa.", 'Si hay una cuenta con ese correo, te hemos enviado un enlace (vale 1 hora). Mira también el correo no deseado.', 'If an account exists for that email, we have sent you a link (valid for 1 hour). Check your spam folder too.', 'Si un compte existe avec cet e-mail, nous vous avons envoyé un lien (valable 1 heure). Vérifiez aussi les indésirables.', 'Falls ein Konto mit dieser E-Mail existiert, haben wir Ihnen einen Link gesendet (1 Stunde gültig). Prüfen Sie auch den Spam-Ordner.', 'إذا كان هناك حساب بهذا البريد فقد أرسلنا لك رابطًا (صالح لساعة). تحقّق أيضًا من البريد غير المرغوب.'],
     emailMal: ['Escriu un correu vàlid.', 'Escribe un correo válido.', 'Enter a valid email.', 'Saisissez un e-mail valide.', 'Geben Sie eine gültige E-Mail ein.', 'اكتب بريدًا صالحًا.'],
     nova: ['Posa una contrasenya nova', 'Pon una contraseña nueva', 'Choose a new password', 'Choisissez un nouveau mot de passe', 'Neues Passwort festlegen', 'اختر كلمة مرور جديدة'],
-    pass1: ['Contrasenya nova (mínim 6 caràcters)', 'Contraseña nueva (mínimo 6 caracteres)', 'New password (at least 6 characters)', 'Nouveau mot de passe (6 caractères minimum)', 'Neues Passwort (mindestens 6 Zeichen)', 'كلمة مرور جديدة (6 أحرف على الأقل)'],
+    pass1: ['Contrasenya nova (mínim 8 caràcters)', 'Contraseña nueva (mínimo 8 caracteres)', 'New password (at least 8 characters)', 'Nouveau mot de passe (8 caractères minimum)', 'Neues Passwort (mindestens 8 Zeichen)', 'كلمة مرور جديدة (8 أحرف على الأقل)'],
     pass2: ['Repeteix la contrasenya', 'Repite la contraseña', 'Repeat the password', 'Répétez le mot de passe', 'Passwort wiederholen', 'أعد كتابة كلمة المرور'],
     desar: ['Desar i entrar', 'Guardar y entrar', 'Save and sign in', 'Enregistrer et se connecter', 'Speichern und anmelden', 'حفظ والدخول'],
-    curta: ['La contrasenya ha de tenir mínim 6 caràcters.', 'La contraseña debe tener mínimo 6 caracteres.', 'The password must have at least 6 characters.', 'Le mot de passe doit contenir au moins 6 caractères.', 'Das Passwort muss mindestens 6 Zeichen haben.', 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.'],
+    curta: ['La contrasenya ha de tenir mínim 8 caràcters.', 'La contraseña debe tener mínimo 8 caracteres.', 'The password must have at least 8 characters.', 'Le mot de passe doit contenir au moins 8 caractères.', 'Das Passwort muss mindestens 8 Zeichen haben.', 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.'],
     diferents: ['Les dues contrasenyes no coincideixen.', 'Las dos contraseñas no coinciden.', 'The two passwords do not match.', 'Les deux mots de passe ne correspondent pas.', 'Die Passwörter stimmen nicht überein.', 'كلمتا المرور غير متطابقتين.'],
     caducat: ["L'enllaç ha caducat o ja s'ha fet servir. Demana'n un de nou des de «He oblidat la contrasenya».", 'El enlace ha caducado o ya se ha usado. Pide uno nuevo desde «He olvidado la contraseña».', 'The link has expired or was already used. Ask for a new one from «Forgot password».', 'Le lien a expiré ou a déjà été utilisé. Demandez-en un nouveau.', 'Der Link ist abgelaufen oder wurde bereits verwendet. Fordern Sie einen neuen an.', 'انتهت صلاحية الرابط أو استُخدم من قبل. اطلب رابطًا جديدًا.'],
     error: ["No s'ha pogut connectar. Torna-ho a provar.", 'No se ha podido conectar. Vuelve a intentarlo.', "Couldn't connect. Please try again.", 'Connexion impossible. Réessayez.', 'Keine Verbindung. Bitte erneut versuchen.', 'تعذّر الاتصال. حاول مجددًا.'],
@@ -68,7 +68,7 @@
     var btn = document.getElementById('hxRecBtn2');
     function desar() {
       var a = document.getElementById('hxRecP1').value, b = document.getElementById('hxRecP2').value;
-      if (a.length < 6) { msg('hxRecMsg2', t('curta')); return; }
+      if (a.length < 8) { msg('hxRecMsg2', t('curta')); return; }
       if (a !== b) { msg('hxRecMsg2', t('diferents')); return; }
       btn.disabled = true;
       hxApi('/password-reset/confirm', { method: 'POST', body: { token: token, password: a } })
