@@ -1,26 +1,29 @@
 # Prueba de humo de la web publicada.
-# Después de cada publicación en GitHub Pages (y una vez al día) abre la web real en ordenador y
-# en móvil y comprueba portada, carrito, registro, contacto, PDF, Mònica, errores y archivos rotos
+# Después de cada cambio publicado en GitHub Pages (y una vez al día) abre la web real en ordenador
+# y en móvil y comprueba portada, carrito, registro, contacto, PDF, Mònica, errores y archivos rotos
 # (tests/humo.mjs). Si algo falla, la ejecución sale en rojo y GitHub avisa por email al dueño.
 # También se puede lanzar a mano desde la pestaña «Actions».
 name: Probar la web
 
 on:
-  workflow_run:
-    workflows: ['pages build and deployment']
-    types: [completed]
+  push:
+    branches: [main]
   schedule:
     - cron: '41 5 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
+  pages: read
+
+concurrency:
+  group: probar-web
+  cancel-in-progress: true
 
 jobs:
   probar:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,7 +33,17 @@ jobs:
         run: |
           npm install --no-save playwright@1.49.1
           npx playwright install --with-deps chromium
-      - name: Esperar a que la publicación llegue a la web
-        run: sleep 45
+      - name: Esperar a que GitHub Pages publique este cambio
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 30); do
+            r=$(gh api "repos/${{ github.repository }}/pages/builds/latest" --jq '.status + " " + .commit' 2>/dev/null || true)
+            echo "Publicación: $r"
+            if [ "$r" = "built ${{ github.sha }}" ]; then sleep 20; exit 0; fi
+            sleep 10
+          done
+          echo "La publicación tarda más de lo normal: se prueba igualmente."
       - name: Probar la web
         run: node tests/humo.mjs
