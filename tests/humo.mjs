@@ -6,16 +6,16 @@ import { chromium } from 'playwright';
 
 const URL = process.argv[2] || 'https://ossama450298-commits.github.io/Higienexweb/';
 const fallos = [];
+let actuals = [];
 const ok = (cond, que) => {
   console.log((cond ? '✅ ' : '❌ ') + que);
-  if (!cond) fallos.push(que);
+  if (!cond) actuals.push(que);
 };
 
 const b = await chromium.launch();
-for (const [nom, opt] of [
-  ['Ordenador', { viewport: { width: 1366, height: 900 } }],
-  ['Móvil', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
-]) {
+// Cada dispositivo se prueba hasta dos veces: justo después de publicar, GitHub Pages a veces da un
+// error pasajero (503) en algún archivo. Solo se avisa si falla las dos veces.
+async function provar(nom, opt) {
   console.log('\n— ' + nom);
   const ctx = await b.newContext({ ...opt, serviceWorkers: 'block', acceptDownloads: true });
   await ctx.addInitScript(() => {
@@ -29,7 +29,7 @@ for (const [nom, opt] of [
   const p = await ctx.newPage();
   const errores = [];
   const rotos = [];
-  p.on('pageerror', (e) => errores.push(e.message));
+  p.on('pageerror', (e) => errores.push(String(e.stack || e.message).split('\n').slice(0, 3).join(' ← ')));
   p.on('response', (r) => {
     if (r.status() >= 400 && r.url().startsWith(URL)) rotos.push(r.status() + ' ' + r.url());
   });
@@ -64,6 +64,21 @@ for (const [nom, opt] of [
   ok(rotos.length === 0, 'Sin archivos rotos' + (rotos.length ? ': ' + rotos.slice(0, 3).join(' | ') : ''));
   await ctx.close();
 }
+for (const [nom, opt] of [
+  ['Ordenador', { viewport: { width: 1366, height: 900 } }],
+  ['Móvil', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
+]) {
+  actuals = [];
+  await provar(nom, opt);
+  if (actuals.length) {
+    console.log('↻ Se repite ' + nom + ' por si era un error pasajero de GitHub Pages…');
+    await new Promise((r) => setTimeout(r, 30000));
+    actuals = [];
+    await provar(nom + ' (2.º intento)', opt);
+  }
+  fallos.push(...actuals);
+}
+actuals = [];
 // Servidor: chat de Mònica y vigilante
 const chat = await fetch('https://higienexweb2.ossama450298.workers.dev/api/chat', {
   method: 'POST',
@@ -71,6 +86,7 @@ const chat = await fetch('https://higienexweb2.ossama450298.workers.dev/api/chat
   body: JSON.stringify({ message: 'Quins horaris teniu?', history: [], lang: 'ca' }),
 }).catch(() => null);
 ok(!!chat && chat.ok && !!(await chat.json()).reply, 'Mònica responde');
+fallos.push(...actuals);
 await b.close();
 console.log(fallos.length ? `\n${fallos.length} comprobaciones fallidas` : '\nTodo correcto');
 process.exit(fallos.length ? 1 : 0);

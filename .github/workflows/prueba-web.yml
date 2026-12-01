@@ -41,7 +41,7 @@ jobs:
           for i in $(seq 1 30); do
             r=$(gh api "repos/${{ github.repository }}/pages/builds/latest" --jq '.status + " " + .commit' 2>/dev/null || true)
             echo "Publicación: $r"
-            if [ "$r" = "built ${{ github.sha }}" ]; then sleep 20; exit 0; fi
+            if [ "$r" = "built ${{ github.sha }}" ]; then sleep 60; exit 0; fi
             sleep 10
           done
           echo "La publicación tarda más de lo normal: se prueba igualmente."
