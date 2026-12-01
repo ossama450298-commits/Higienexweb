@@ -792,6 +792,8 @@ async function loginWithEmail() {
   var password = (passInput.value || '').trim();
 
   function showLoginError(msg) {
+    // en l'idioma de la web (missatges.js)
+    if (window.HXMissatges) msg = window.HXMissatges.traduir(msg);
     if (errBox) { errBox.textContent = '⚠ ' + msg; errBox.style.display = 'block'; }
     emailInput.style.borderColor = '#D32F2F';
     passInput.style.borderColor  = '#D32F2F';
@@ -808,7 +810,9 @@ async function loginWithEmail() {
   try {
     res = await hxApi('/login', { method: 'POST', body: { user: input, password: password } });
   } catch(e) {
-    showLoginError(e.status === 401 ? 'Nom o contrasenya incorrectes.' : 'No s\'ha pogut connectar amb el servidor. Torna-ho a provar.');
+    showLoginError(e.status === 401 ? 'Nom o contrasenya incorrectes.'
+      : e.status === 429 ? 'Massa intents fallits. Espera 15 minuts o recupera la contrasenya.'
+      : 'No s\'ha pogut connectar amb el servidor. Torna-ho a provar.');
     return;
   }
   hxSetApiToken(res.token);
@@ -833,13 +837,16 @@ async function registerUser() {
   var cif=cifEl?cifEl.value.trim():'';
   var sector=document.getElementById('regSector').value;
   if (!name||!email||!password) { alert('Omple tots els camps obligatoris.'); return; }
+  // Camp trampa invisible: només un bot l'omple (el servidor tampoc no el deixa passar)
+  var trampa = document.getElementById('regWeb');
+  if (trampa && trampa.value) { return; }
   if (password.length<8) { alert('La contrasenya ha de tenir minim 8 caracters.'); return; }
   _registerInFlight = true;
   var refActiu = hxCodiReferitActiu();
   var res;
   try {
     res = await hxApi('/register', { method: 'POST', body: { name: name, email: email, password: password,
-      company: company, cif: cif, sector: sector, ref: refActiu || '', lang: hxIdiomaWeb() } });
+      company: company, cif: cif, sector: sector, ref: refActiu || '', lang: hxIdiomaWeb(), web: trampa ? trampa.value : '' } });
   } catch(e) {
     _registerInFlight = false;
     if (e.status === 409) { alert('Aquest email ja està registrat. Inicia sessió.'); switchTab('login'); }

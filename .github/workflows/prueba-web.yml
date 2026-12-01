@@ -1,0 +1,36 @@
+# Prueba de humo de la web publicada.
+# Después de cada publicación en GitHub Pages (y una vez al día) abre la web real en ordenador y
+# en móvil y comprueba portada, carrito, registro, contacto, PDF, Mònica, errores y archivos rotos
+# (tests/humo.mjs). Si algo falla, la ejecución sale en rojo y GitHub avisa por email al dueño.
+# También se puede lanzar a mano desde la pestaña «Actions».
+name: Probar la web
+
+on:
+  workflow_run:
+    workflows: ['pages build and deployment']
+    types: [completed]
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar el navegador
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Esperar a que la publicación llegue a la web
+        run: sleep 45
+      - name: Probar la web
+        run: node tests/humo.mjs
