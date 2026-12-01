@@ -62,6 +62,26 @@ var HX_LANG_META = {
 
 // Aplica un idioma: recorre tots els elements marcats amb
 // data-i18n-key i els posa el text de HX_I18N per a aquest idioma.
+// Títol i descripció de la pàgina (pestanya, cercadors i en compartir l'enllaç) en l'idioma triat.
+var HX_META_TXT = {
+  ca: ['HIGIENEX S.L. – Higiene Professional Sostenible', "HIGIENEX S.L. — productes d'higiene professional sostenible per a hospitals, hotels, indústria alimentària i oficines. Desinfecció, neteja ecològica i subministrament recurrent a València."],
+  es: ['HIGIENEX S.L. – Higiene Profesional Sostenible', 'HIGIENEX S.L. — productos de higiene profesional sostenible para hospitales, hoteles, industria alimentaria y oficinas. Desinfección, limpieza ecológica y suministro recurrente en Valencia.'],
+  en: ['HIGIENEX S.L. – Sustainable Professional Hygiene', 'HIGIENEX S.L. — sustainable professional hygiene products for hospitals, hotels, the food industry and offices. Disinfection, eco-friendly cleaning and recurring supply from Valencia.'],
+  fr: ['HIGIENEX S.L. – Hygiène professionnelle durable', "HIGIENEX S.L. — produits d'hygiène professionnelle durables pour hôpitaux, hôtels, industrie alimentaire et bureaux. Désinfection, nettoyage écologique et approvisionnement régulier depuis Valence."],
+  de: ['HIGIENEX S.L. – Nachhaltige professionelle Hygiene', 'HIGIENEX S.L. — nachhaltige Profi-Hygieneprodukte für Krankenhäuser, Hotels, Lebensmittelindustrie und Büros. Desinfektion, ökologische Reinigung und regelmäßige Belieferung aus Valencia.'],
+  ar: ['HIGIENEX S.L. – نظافة مهنية مستدامة', 'HIGIENEX S.L. — منتجات نظافة مهنية مستدامة للمستشفيات والفنادق والصناعات الغذائية والمكاتب. تطهير وتنظيف صديق للبيئة وتوريد منتظم من فالنسيا.'],
+};
+function hxMetaIdioma(lang) {
+  var t = HX_META_TXT[lang] || HX_META_TXT.ca;
+  // Només a la portada: les seccions i fitxes de producte ja posen el seu propi títol.
+  if (!document.title || /^HIGIENEX S\.L\. – /.test(document.title)) document.title = t[0];
+  [['meta[name="description"]', t[1]], ['meta[property="og:title"]', t[0]], ['meta[property="og:description"]', t[1]], ['meta[name="twitter:title"]', t[0]], ['meta[name="twitter:description"]', t[1]]].forEach(function (m) {
+    var el = document.querySelector(m[0]);
+    if (el) el.setAttribute('content', m[1]);
+  });
+}
+window.hxMetaIdioma = hxMetaIdioma;
+
 function hxApplyLang(lang) {
   var meta = HX_LANG_META[lang] || HX_LANG_META.ca;
   document.querySelectorAll('[data-i18n-key]').forEach(function(el) {
@@ -83,6 +103,7 @@ function hxApplyLang(lang) {
     el.setAttribute('placeholder', entry[lang] || entry.ca || '');
   });
   document.documentElement.setAttribute('lang', meta.htmlLang);
+  hxMetaIdioma(lang);
   // L'àrab es llegeix de dreta a esquerra.
   document.documentElement.setAttribute('dir', meta.rtl ? 'rtl' : 'ltr');
   document.documentElement.classList.toggle('hx-rtl', !!meta.rtl);

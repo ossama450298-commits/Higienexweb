@@ -294,6 +294,8 @@
     else if (!c) h += '<p class="hxa-meta">' + esc(t('capCita')) + '</p><button type="button" class="hxa-btn sec" data-acc="cita">' + esc(t('demanarCita')) + '</button>';
     else h += '<p class="hxa-data">' + esc(data(c.date, true)) + ' · ' + esc(c.time) + '</p><p class="hxa-meta">' + esc(t(c.kind === 'formacion' ? 'formacio' : c.kind === 'auditoria' ? 'auditoria' : 'visita')) + '</p>';
     h += '</div></div>';
+    // preferits i productes habituals (favorits.js)
+    if (window.hxFavorits) h += window.hxFavorits.html(S.comandes);
     // accions ràpides
     h += '<div role="group" class="hxa-rapid" aria-labelledby="hxaR"><h2 id="hxaR">' + esc(t('rapid')) + '</h2><div>' +
       (o ? '<button type="button" data-acc="repetir" data-num="' + esc(o.invoiceNum) + '">↻ ' + esc(t('repetirDarrera')) + '</button>' : '') +
@@ -534,6 +536,7 @@
     if (window.hxAmbIdiomaDocs) window.hxAmbIdiomaDocs(f); else f();
   }
   function accio(a, num) {
+    if (a && a.indexOf('fav-') === 0) { if (window.hxFavorits) window.hxFavorits.accio(a, num); return; }
     var o = num && comanda(num);
     if (a === 'botiga') { tancar(); return; }
     if (a === 'sortir') { tancar(); if (typeof window.logout === 'function') window.logout(); return; }
@@ -635,7 +638,7 @@
   function ir(sec) { if (SECCIONS.indexOf(sec) >= 0) { S.sec = sec; pintar(); var m = document.getElementById('hxaMain'); if (m) m.scrollTop = 0; } }
   function oberta() { var a = document.getElementById('hxArea'); return !!(a && !a.hidden); }
   function dadesArea() { return { comandes: S.comandes, factures: S.factures, prog: S.prog, cites: S.cites }; }
-  window.hxArea = { obrir: obrir, tancar: tancar, ir: ir, oberta: oberta, accio: accio, dades: dadesArea, estat: estat, refrescar: function () { if (document.getElementById('hxArea') && !document.getElementById('hxArea').hidden) carregar(); } };
+  window.hxArea = { obrir: obrir, tancar: tancar, ir: ir, oberta: oberta, accio: accio, dades: dadesArea, estat: estat, repintar: function () { if (oberta() && S.sec === 'inici') pintar(); }, refrescar: function () { if (document.getElementById('hxArea') && !document.getElementById('hxArea').hidden) carregar(); } };
 
   /* ---------- enllaços amb la resta de la web ---------- */
   function iniciar() {

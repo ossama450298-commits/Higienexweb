@@ -4,10 +4,22 @@
 // para Google), así que al compartirla por WhatsApp sale la tarjeta con la foto. Al abrirla,
 // lleva a la tienda con la ficha del producto abierta (?producte=…). También añade las
 // páginas al sitemap.xml. Vuelve a ejecutarlo si cambian los productos o los precios.
+// Si un producto tiene valoraciones (de la API del servidor), la página enseña las estrellas y las
+// opiniones más recientes, y añade aggregateRating para que Google pueda mostrar las estrellas.
+// GitHub Actions lo ejecuta cada noche (.github/workflows/paginas-producto.yml).
 import fs from 'node:fs';
 import vm from 'node:vm';
 
 const WEB = 'https://ossama450298-commits.github.io/Higienexweb/';
+const API = 'https://higienexweb2.ossama450298.workers.dev/api/reviews';
+// { producto: [{ n: nombre, s: estrellas, t: texto, d: fecha }] }. Sin conexión, las páginas salen sin estrellas.
+let RESENAS = {};
+try {
+  const r = await fetch(API, { signal: AbortSignal.timeout(15000) });
+  if (r.ok) RESENAS = await r.json();
+} catch (e) {
+  console.warn('Sin valoraciones (no se ha podido leer la API):', e.message);
+}
 const src = fs.readFileSync('app-2.js', 'utf8');
 const trozo = (nombre) => {
   const i = src.indexOf('var ' + nombre + ' = ');
@@ -55,6 +67,27 @@ for (const p of ctx.P.filter((x) => x.active)) {
       url,
     },
   };
+  const res = (Array.isArray(RESENAS[p.name]) ? RESENAS[p.name] : []).filter((x) => x && x.s >= 1 && x.s <= 5);
+  const media = res.length ? res.reduce((a, x) => a + x.s, 0) / res.length : 0;
+  const mediaTxt = media.toFixed(1).replace('.', ',');
+  if (res.length) {
+    ld.aggregateRating = { '@type': 'AggregateRating', ratingValue: media.toFixed(1), reviewCount: res.length, bestRating: 5, worstRating: 1 };
+    ld.review = res.slice(0, 5).map((x) => ({
+      '@type': 'Review',
+      reviewRating: { '@type': 'Rating', ratingValue: x.s, bestRating: 5 },
+      author: { '@type': 'Person', name: x.n || 'Cliente HIGIENEX' },
+      ...(x.d ? { datePublished: String(x.d).slice(0, 10) } : {}),
+      ...(x.t ? { reviewBody: x.t } : {}),
+    }));
+  }
+  const estrellas = (n) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+  const bloqueResenas = res.length
+    ? `<div class="val" aria-label="Valoración media ${mediaTxt} de 5"><span class="est">${estrellas(media)}</span> ${mediaTxt} · ${res.length} ${res.length === 1 ? 'valoración' : 'valoraciones'}</div>
+<ul class="ops">${res
+        .slice(0, 3)
+        .map((x) => `<li><span class="est">${estrellas(x.s)}</span> ${x.t ? '«' + esc(x.t) + '»' : ''} <small>${esc(x.n || 'Cliente')}</small></li>`)
+        .join('')}</ul>`
+    : '';
   const html = `<!doctype html>
 <html lang="es">
 <head>
@@ -80,6 +113,8 @@ body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;b
 main{max-width:460px;background:#fff;border-radius:18px;padding:24px;box-shadow:0 8px 30px rgba(11,61,107,.12);text-align:center}
 img{width:100%;max-width:260px;height:auto;border-radius:12px}
 h1{font-size:24px;margin:16px 0 4px}p{line-height:1.55;color:#33424f}.precio{font-size:22px;font-weight:800;color:#0B3D6B}
+.val{margin:6px 0 0;font-size:15px;color:#33424f}.est{color:#F2A900;letter-spacing:1px}
+.ops{list-style:none;padding:0;margin:14px 0 0;text-align:left;font-size:14px;color:#33424f}.ops li{padding:8px 0;border-top:1px solid #E3EAEF}.ops small{color:#6B7C8A}
 a{display:inline-block;margin-top:12px;padding:12px 22px;border-radius:10px;background:#F2A900;color:#1A1A1A;font-weight:800;text-decoration:none}
 </style>
 </head>
@@ -88,6 +123,7 @@ a{display:inline-block;margin-top:12px;padding:12px 22px;border-radius:10px;back
 <img src="../../img/prod-${s}.webp" alt="${esc(p.name)}" width="260" height="260">
 <h1>${esc(p.name)}</h1>
 <div class="precio">${eur(p.price)} <small>/ garrafa 5 L</small></div>
+${bloqueResenas}
 <p>${esc(desc)}</p>
 <a href="${esc(tienda)}">Ver en la tienda HIGIENEX</a>
 </main>

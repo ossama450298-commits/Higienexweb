@@ -324,9 +324,10 @@
     var hiHaDte = items.some(function (it) { return it.discountRate > 0; });
     var dte = items.reduce(function (s, i) { return s + (i.discountRate > 0 ? i.rawTotal - i.total : 0); }, 0);
     var sub = items.reduce(function (s, i) { return s + i.total; }, 0);
-    var transport = (typeof TRANSPORT !== 'undefined' && TRANSPORT) || 0;
     var dtoCli = +inv.dtoCliImp || 0; // descuento extra de cliente (ERP)
-    var iva = window.hxRedon ? hxRedon(hxRedon(sub - dtoCli + transport) * IVA_PCT) : (sub - dtoCli + transport) * IVA_PCT;
+    var dtoCodi = +inv.codiImp || 0; // código de descuento escrito al pagar
+    var transport = window.hxPortsComanda ? hxPortsComanda(inv, sub, dtoCli + dtoCodi) : (typeof TRANSPORT !== 'undefined' && TRANSPORT) || 0;
+    var iva = window.hxRedon ? hxRedon(hxRedon(sub - dtoCli - dtoCodi + transport) * IVA_PCT) : (sub - dtoCli - dtoCodi + transport) * IVA_PCT;
     var k = HXPDF.nou({ kicker: T('Justificant de comanda'), titol: T('Comanda'), num: 'Nº ' + inv.invoiceNum, data: inv.dateStr });
     k.franja([
       [T('Data de comanda'), inv.dateStr],
@@ -359,7 +360,8 @@
     var files = [[T('Subtotal productes'), eur(sub + dte)]];
     if (dte > 0) files.push([T('Descomptes per volum'), '-' + eur(dte), C.GOLD_D]);
     if (dtoCli > 0) files.push([T('Descompte de client ({0} %)', inv.dtoCliPct), '-' + eur(dtoCli), C.GOLD_D]);
-    if (transport) files.push([T('Transport'), eur(transport)]);
+    if (dtoCodi > 0) files.push([T('Codi de descompte {0} ({1} %)', inv.codi, inv.codiPct), '-' + eur(dtoCodi), C.GOLD_D]);
+    files.push([T('Transport'), transport ? eur(transport) : T('Gratuït')]);
     files.push([T('IVA ({0} %)', Math.round(IVA_PCT * 100)), eur(iva)]);
     k.totals(files, T('Total'), eur(inv.total), {
       esquerra: function (x, y, w) {

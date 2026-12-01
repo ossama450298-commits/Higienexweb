@@ -985,9 +985,12 @@ function hxDtoCli() {
 window.hxDtoCli = hxDtoCli;
 // prodVol = suma de productos con el descuento por volumen ya aplicado
 function hxImports(prodVol) {
-  var pct = hxDtoCli(), dteCli = hxRedon(prodVol * pct / 100), prod = hxRedon(prodVol - dteCli);
-  var base = hxRedon(prod + (TRANSPORT || 0)), iva = hxRedon(base * IVA_PCT);
-  return { pct: pct, dteCli: dteCli, prod: prod, base: base, iva: iva, total: hxRedon(base + iva) };
+  var pct = hxDtoCli(), dteCli = hxRedon(prodVol * pct / 100);
+  // Codi de descompte (el client l'escriu en pagar): s'aplica després dels altres descomptes
+  var codi = window.HX_CODI || null, codiPct = codi ? +codi.pct || 0 : 0;
+  var dteCodi = hxRedon((prodVol - dteCli) * codiPct / 100), prod = hxRedon(prodVol - dteCli - dteCodi);
+  var tr = hxPorts(prodVol), base = hxRedon(prod + tr), iva = hxRedon(base * IVA_PCT);
+  return { pct: pct, dteCli: dteCli, codi: codi ? codi.codi : '', codiPct: codiPct, dteCodi: dteCodi, prod: prod, transport: tr, base: base, iva: iva, total: hxRedon(base + iva) };
 }
 window.hxImports = hxImports;
 function hxCartTotalNow() {
@@ -995,6 +998,82 @@ function hxCartTotalNow() {
   if (!subtotal) return 0;
   // El IVA se aplica también al transporte (igual que en el pedido que se registra)
   return hxImports(subtotal).total;
+}
+// ── CODI DE DESCOMPTE (es crea a l'ERP; el servidor el comprova a /api/codigo) ──
+window.HX_CODI = null;
+var HX_TXT_CODI = {
+  ok: { ca: 'Codi {0} aplicat: −{1} % en els productes.', es: 'Código {0} aplicado: −{1} % en los productos.', en: 'Code {0} applied: −{1} % on products.', fr: 'Code {0} appliqué : −{1} % sur les produits.', de: 'Code {0} angewendet: −{1} % auf die Produkte.', ar: 'تم تطبيق الرمز {0}: خصم {1}% على المنتجات.' },
+  ko: { ca: 'Aquest codi no és vàlid o ha caducat.', es: 'Este código no es válido o ha caducado.', en: 'This code is not valid or has expired.', fr: 'Ce code n’est pas valide ou a expiré.', de: 'Dieser Code ist ungültig oder abgelaufen.', ar: 'هذا الرمز غير صالح أو منتهي الصلاحية.' },
+  err: { ca: 'No s’ha pogut comprovar el codi. Torna-ho a provar.', es: 'No se ha podido comprobar el código. Vuelve a intentarlo.', en: 'The code could not be checked. Please try again.', fr: 'Impossible de vérifier le code. Réessayez.', de: 'Der Code konnte nicht geprüft werden. Bitte erneut versuchen.', ar: 'تعذّر التحقق من الرمز. حاول مرة أخرى.' },
+  nota: { ca: 'Codi {0} (−{1} %): {2} menys (IVA inclòs).', es: 'Código {0} (−{1} %): {2} menos (IVA incluido).', en: 'Code {0} (−{1} %): {2} off (VAT incl.).', fr: 'Code {0} (−{1} %) : {2} de moins (TVA comprise).', de: 'Code {0} (−{1} %): {2} weniger (inkl. MwSt.).', ar: 'الرمز {0} (خصم {1}%): أقل بـ {2} (شامل الضريبة).' },
+  treure: { ca: 'Treure', es: 'Quitar', en: 'Remove', fr: 'Retirer', de: 'Entfernen', ar: 'إزالة' },
+  etiqueta: { ca: 'Tens un codi de descompte?', es: '¿Tienes un código de descuento?', en: 'Have a discount code?', fr: 'Vous avez un code de réduction ?', de: 'Haben Sie einen Rabattcode?', ar: 'هل لديك رمز خصم؟' },
+  aplicar: { ca: 'Aplicar', es: 'Aplicar', en: 'Apply', fr: 'Appliquer', de: 'Anwenden', ar: 'تطبيق' }
+};
+function hxTextosCodi() {
+  var e = document.getElementById('payCodiLbl'); if (e) e.textContent = hxTC('etiqueta');
+  var b = document.getElementById('payCodiBtn'); if (b) b.textContent = window.HX_CODI ? hxTC('treure') : hxTC('aplicar');
+}
+function hxTC(k) { var l = (typeof cpLang === 'function' && cpLang()) || 'ca'; return HX_TXT_CODI[k][l] || HX_TXT_CODI[k].ca; }
+function hxCodiMissatge(txt, ok) {
+  var m = document.getElementById('payCodiMsg');
+  if (!m) return;
+  m.textContent = txt || '';
+  m.style.color = ok ? '#15803D' : '#B91C1C';
+  m.style.display = txt ? 'block' : 'none';
+}
+function hxAplicarCodi() {
+  if (window.HX_CODI) { hxTreureCodi(); return; } // el botó fa de «Treure» quan ja n'hi ha un
+  var inp = document.getElementById('payCodi');
+  var codi = inp ? inp.value.trim().toUpperCase().replace(/\s+/g, '') : '';
+  if (!codi) { hxTreureCodi(); return; }
+  var btn = document.getElementById('payCodiBtn');
+  if (btn) btn.disabled = true;
+  fetch(HX_API_BASE + '/codigo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo: codi }) })
+    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+    .then(function (x) {
+      if (!x.ok || !x.d.ok) { window.HX_CODI = null; hxCodiMissatge(hxTC('ko'), false); }
+      else {
+        window.HX_CODI = { codi: x.d.codigo, pct: x.d.pct };
+        hxCodiMissatge(hxTC('ok').replace('{0}', x.d.codigo).replace('{1}', x.d.pct), true);
+      }
+      hxTextosCodi();
+      hxRefrescarTotalPagament();
+    })
+    .catch(function () { hxCodiMissatge(hxTC('err'), false); })
+    .then(function () { if (btn) btn.disabled = false; });
+}
+window.hxAplicarCodi = hxAplicarCodi;
+function hxTreureCodi() {
+  window.HX_CODI = null;
+  var inp = document.getElementById('payCodi');
+  if (inp) inp.value = '';
+  hxCodiMissatge('', true);
+  hxTextosCodi();
+  hxRefrescarTotalPagament();
+}
+window.hxTreureCodi = hxTreureCodi;
+// Torna a calcular el total i la nota de la finestra de pagament (sense tancar-la)
+function hxRefrescarTotalPagament() {
+  var disp = document.getElementById('paymentTotalDisplay');
+  if (disp) disp.textContent = hxFormatPrice(hxCartTotalNow());
+  hxNotaPagament();
+}
+// El descuento por volumen no se enseña en el carrito; aquí se explica por qué el total es menor.
+function hxNotaPagament() {
+  var nota = document.getElementById('paymentDteNote');
+  if (!nota) return;
+    var dte = Object.keys(cart).reduce(function(s,k){ var it = cart[k]; return s + (it.rawTotal != null ? it.rawTotal - it.total : 0); }, 0);
+    var prodVol = Object.keys(cart).reduce(function(s,k){ return s + cart[k].total; }, 0);
+    var imC = hxImports(prodVol);
+    var dteIva = hxRedon((dte + imC.dteCli) * (1 + IVA_PCT));
+    var TN = imC.pct
+      ? { ca: 'Inclou els teus descomptes (client {1} % i per volum): {0} (IVA inclòs).', es: 'Incluye tus descuentos (cliente {1} % y por volumen): {0} (IVA incluido).', en: 'Includes your discounts (customer {1} % and volume): {0} (VAT incl.).', fr: 'Inclut vos remises (client {1} % et volume) : {0} (TVA comprise).', de: 'Enthält Ihre Rabatte (Kunde {1} % und Menge): {0} (inkl. MwSt.).', ar: 'يشمل خصوماتك (عميل {1}% وكمية): {0} (شامل الضريبة).' }
+      : { ca: 'Inclou un descompte per volum de {0} (IVA inclòs).', es: 'Incluye un descuento por volumen de {0} (IVA incluido).', en: 'Includes a volume discount of {0} (VAT incl.).', fr: 'Inclut une remise sur volume de {0} (TVA comprise).', de: 'Enthält einen Mengenrabatt von {0} (inkl. MwSt.).', ar: 'يشمل خصم كمية بقيمة {0} (شامل الضريبة).' };
+    var l = (typeof cpLang === 'function' && cpLang()) || 'ca';
+    nota.textContent = (dte + imC.dteCli) > 0.004 ? (TN[l] || TN.ca).replace('{0}', hxFormatPrice(dteIva)).replace('{1}', imC.pct) : '';
+    if (imC.dteCodi > 0) nota.textContent += (nota.textContent ? ' ' : '') + hxTC('nota').replace('{0}', imC.codi).replace('{1}', imC.codiPct).replace('{2}', hxFormatPrice(hxRedon(imC.dteCodi * (1 + IVA_PCT))));
+    nota.style.display = (dte + imC.dteCli + imC.dteCodi) > 0.004 ? 'block' : 'none';
 }
 function openPaymentModal() {
   var keys = Object.keys(cart);
@@ -1004,20 +1083,8 @@ function openPaymentModal() {
   var total = hxCartTotalNow();
   var disp = document.getElementById('paymentTotalDisplay');
   if (disp) disp.textContent = hxFormatPrice(total);
-  // El descuento por volumen no se enseña en el carrito; aquí se explica por qué el total es menor.
-  var nota = document.getElementById('paymentDteNote');
-  if (nota) {
-    var dte = Object.keys(cart).reduce(function(s,k){ var it = cart[k]; return s + (it.rawTotal != null ? it.rawTotal - it.total : 0); }, 0);
-    var prodVol = Object.keys(cart).reduce(function(s,k){ return s + cart[k].total; }, 0);
-    var imC = hxImports(prodVol);
-    var dteIva = hxRedon((dte + imC.dteCli) * (1 + IVA_PCT));
-    var TN = imC.pct
-      ? { ca: 'Inclou els teus descomptes (client {1} % i per volum): {0} (IVA inclòs).', es: 'Incluye tus descuentos (cliente {1} % y por volumen): {0} (IVA incluido).', en: 'Includes your discounts (customer {1} % and volume): {0} (VAT incl.).', fr: 'Inclut vos remises (client {1} % et volume) : {0} (TVA comprise).', de: 'Enthält Ihre Rabatte (Kunde {1} % und Menge): {0} (inkl. MwSt.).', ar: 'يشمل خصوماتك (عميل {1}% وكمية): {0} (شامل الضريبة).' }
-      : { ca: 'Inclou un descompte per volum de {0} (IVA inclòs).', es: 'Incluye un descuento por volumen de {0} (IVA incluido).', en: 'Includes a volume discount of {0} (VAT incl.).', fr: 'Inclut une remise sur volume de {0} (TVA comprise).', de: 'Enthält einen Mengenrabatt von {0} (inkl. MwSt.).', ar: 'يشمل خصم كمية بقيمة {0} (شامل الضريبة).' };
-    var l = (typeof cpLang === 'function' && cpLang()) || 'ca';
-    nota.textContent = (TN[l] || TN.ca).replace('{0}', hxFormatPrice(dteIva)).replace('{1}', imC.pct);
-    nota.style.display = (dte + imC.dteCli) > 0.004 ? 'block' : 'none';
-  }
+  hxNotaPagament();
+  hxTextosCodi();
   var err = document.getElementById('paymentError');
   if (err) err.style.display = 'none';
   var f = document.getElementById('paymentCardForm');
@@ -1234,7 +1301,25 @@ function addToCart(name, price, btn) {
   }
 }
 window.addToCart = addToCart;
-var TRANSPORT = 5.00;
+// Transport: 5 € per comanda, gratis a partir de 300 € en productes (amb el descompte per volum, sense IVA), com diu la FAQ (t633).
+var TRANSPORT_BASE = 5.00;
+var HX_ENVIO_GRATIS = 300;
+function hxPorts(prodVol) { return (+prodVol || 0) >= HX_ENVIO_GRATIS ? 0 : TRANSPORT_BASE; }
+window.hxPorts = hxPorts;
+// Transport d'una comanda ja feta: el que es va cobrar. Les comandes antigues no el guarden,
+// així que es dedueix del total pagat (0 o 5 €); si no quadra, el que tocaria ara.
+function hxPortsComanda(inv, sub, dtoCli) {
+  if (inv && inv.transport != null && !isNaN(+inv.transport)) return +inv.transport;
+  var tot = inv ? +inv.total : NaN;
+  if (!isNaN(tot) && tot > 0) {
+    var t = hxRedon(tot / (1 + IVA_PCT) - ((+sub || 0) - (+dtoCli || 0)));
+    if (Math.abs(t) < 0.06) return 0;
+    if (Math.abs(t - TRANSPORT_BASE) < 0.06) return TRANSPORT_BASE;
+  }
+  return hxPorts(sub);
+}
+window.hxPortsComanda = hxPortsComanda;
+var TRANSPORT = TRANSPORT_BASE; // el del cistell actual (s'actualitza a renderCart)
 var IVA_PCT  = 0.21;
 
 // ── PRESSUPOSTADOR INTERACTIU ──────────────────────────────
@@ -1294,7 +1379,8 @@ function renderPressupostResum() {
   // En pantalla, sin descuento; el PDF del presupuesto que llega por email ya lo aplica.
   var subtotal = items.reduce(function(s, i){ return s + i.rawTotal; }, 0);
   var totalDescompte = 0;
-  var base = subtotal + TRANSPORT;
+  var trP = hxPorts(items.reduce(function(s, i){ return s + i.total; }, 0));
+  var base = subtotal + trP;
   var iva = hxRedon(hxRedon(base) * IVA_PCT);
   var total = hxRedon(base + iva);
   var linesHTML = items.map(function(i) {
@@ -1305,7 +1391,7 @@ function renderPressupostResum() {
     '<div style="margin-top:0.6rem;padding-top:0.6rem;border-top:1px dashed rgba(255,255,255,0.25);">' +
     '<div style="display:flex;justify-content:space-between;padding:0.2rem 0;font-size:0.85rem;color:rgba(255,255,255,0.75);"><span>Subtotal</span><span>' + hxFormatPrice(subtotal) + '</span></div>' +
     (totalDescompte > 0 ? '<div style="display:flex;justify-content:space-between;padding:0.2rem 0;font-size:0.85rem;color:var(--accent);"><span>Descompte per volum</span><span>-' + hxFormatPrice(totalDescompte) + '</span></div>' : '') +
-    '<div style="display:flex;justify-content:space-between;padding:0.2rem 0;font-size:0.85rem;color:rgba(255,255,255,0.75);"><span>Transport</span><span>' + hxFormatPrice(TRANSPORT) + '</span></div>' +
+    '<div style="display:flex;justify-content:space-between;padding:0.2rem 0;font-size:0.85rem;color:rgba(255,255,255,0.75);"><span>Transport</span><span>' + hxTxtPorts(trP) + '</span></div>' +
     '<div style="display:flex;justify-content:space-between;padding:0.2rem 0;font-size:0.85rem;color:rgba(255,255,255,0.75);"><span>IVA (' + Math.round(IVA_PCT*100) + '%)</span><span>' + hxFormatPrice(iva) + '</span></div>' +
     '</div>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.7rem;padding:0.8rem 1rem;background:rgba(255,255,255,0.12);border-radius:10px;">' +
@@ -1327,7 +1413,8 @@ function pressupostInvoiceNum() {
 function htmlPressupost(clientInfo, items) {
   var subtotal = items.reduce(function(s, i){ return s + i.total; }, 0);
   var totalDescompte = items.reduce(function(s, i){ return s + (i.rawTotal - i.total); }, 0);
-  var base = subtotal + TRANSPORT;
+  var trP = hxPorts(subtotal);
+  var base = subtotal + trP;
   var iva = base * IVA_PCT;
   var total = base + iva;
   var num = pressupostInvoiceNum();
@@ -1406,7 +1493,7 @@ function htmlPressupost(clientInfo, items) {
     '<div class="totwrap"><div class="totbox">' +
     '<div class="l"><span>Subtotal productes</span><span>' + subtotal.toFixed(2) + ' €</span></div>' +
     (totalDescompte > 0 ? ('<div class="l discount"><span>Descomptes per volum</span><span>-' + totalDescompte.toFixed(2) + ' €</span></div>') : '') +
-    '<div class="l"><span>Transport</span><span>' + TRANSPORT.toFixed(2) + ' €</span></div>' +
+    '<div class="l"><span>Transport</span><span>' + trP.toFixed(2) + ' €</span></div>' +
     '<div class="l"><span>IVA (' + Math.round(IVA_PCT*100) + '%)</span><span>' + iva.toFixed(2) + ' €</span></div>' +
     '<div class="tot"><span>TOTAL</span><span>' + total.toFixed(2) + ' €</span></div>' +
     '</div></div>' +
@@ -1552,7 +1639,7 @@ function descarregarPressupostPDF(senseDesar) {
   filaT(T('Subtotal productes'), eur(subtotalBrut));
   if (descompte > 0) filaT(T('Descompte per volum'), '-' + eur(descompte), GOLD_D);
   if (dtoCli > 0) filaT(T('Descompte de client ({0} %)', impP.pct), '-' + eur(dtoCli), GOLD_D);
-  filaT(T('Transport'), eur(TRANSPORT));
+  filaT(T('Transport'), impP.transport ? eur(impP.transport) : T('Gratuït'));
   filaT(T('IVA ({0} %)', Math.round(IVA_PCT * 100)), eur(iva));
   var ytot = y + th - 44;
   fill(NAVY); doc.roundedRect(tx, ytot, tw, 44, 5, 5, 'F'); doc.rect(tx, ytot, tw, 8, 'F');
@@ -1564,7 +1651,9 @@ function descarregarPressupostPDF(senseDesar) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); color(TXT);
   [T('Pressupost sense compromís, vàlid fins al {0}.', dd(validesa)),
    T('Preus en euros. Descomptes per volum aplicats automàticament.'),
-   T('Transport de {0} per comanda. IVA del {1} % inclòs al total.', eur(TRANSPORT), Math.round(IVA_PCT * 100)),
+   impP.transport
+     ? T('Transport de {0} per comanda (gratuït a partir de {2} en productes). IVA del {1} % inclòs al total.', eur(impP.transport), Math.round(IVA_PCT * 100), eur(HX_ENVIO_GRATIS))
+     : T('Transport gratuït (comanda de més de {0} en productes). IVA del {1} % inclòs al total.', eur(HX_ENVIO_GRATIS), Math.round(IVA_PCT * 100)),
    T('Per confirmar la comanda, indica el número {0} al nostre equip comercial.', num)
   ].forEach(function (t) { var ls = doc.splitTextToSize(t, cwid - 12); fill(GOLD); doc.circle(M + 2.5, yc - 3, 1.8, 'F'); doc.text(ls, M + 12, yc); yc += ls.length * 11 + 5; });
   y += Math.max(th, yc - y) + 20;
@@ -1615,7 +1704,7 @@ function enviarPressupostEmail() {
   }
   var btn = document.getElementById('presEnviarBtn');
   var subtotal = items.reduce(function(s, i){ return s + i.total; }, 0);
-  var total = hxImports(subtotal).total; // con el descuento de cliente, si lo tiene
+  var impE = hxImports(subtotal), total = impE.total; // con el descuento de cliente, si lo tiene
   /* El email que recibe el cliente va en el idioma que tiene elegido en la web. */
   var T = function () { return window.HXT ? HXT.apply(null, arguments) : arguments[0]; };
   var loc = window.HXT ? HXT.locale() : 'ca-ES';
@@ -1639,7 +1728,7 @@ function enviarPressupostEmail() {
     lang: hxIdiomaWeb(),
     message: T('Empresa') + ': ' + (info.empresa || '—') + '\n' +
       T('Pressupost') + ': ' + numPres + '\n\n' + resumText + '\n\n' +
-      T('Transport') + ': ' + eurL(TRANSPORT) + '\n' +
+      T('Transport') + ': ' + (impE.transport ? eurL(impE.transport) : T('Gratuït')) + '\n' +
       T('Total (IVA inclòs)') + ': ' + eurL(total) + '\n\n' +
       T('Per confirmar la comanda o canviar quantitats, respon aquest correu o truca’ns al 631 706 398 indicant el número de pressupost.')
   };
@@ -1696,6 +1785,27 @@ function updateCartBadge() {
 }
 window.updateCartBadge = updateCartBadge;
 
+// «Gratis» en lloc de 0,00 € quan el transport no es cobra
+function hxTxtPorts(t) {
+  return t ? hxFormatPrice(t) : '<strong style="color:#15803D;">' + escHtml(hxTP('gratis')) + '</strong>';
+}
+var HX_TXT_PORTS = {
+  gratis: { ca: 'Gratis', es: 'Gratis', en: 'Free', fr: 'Gratuit', de: 'Kostenlos', ar: 'مجاني' },
+  falta: { ca: 'Et falten {0} per al transport gratis', es: 'Te faltan {0} para el envío gratis', en: '{0} more for free shipping', fr: 'Plus que {0} pour la livraison gratuite', de: 'Noch {0} bis zum kostenlosen Versand', ar: 'تبقّى {0} للحصول على شحن مجاني' },
+  fet: { ca: 'Tens el transport gratis', es: 'Tienes el envío gratis', en: 'You get free shipping', fr: 'Livraison gratuite', de: 'Kostenloser Versand', ar: 'لديك شحن مجاني' },
+  nota: { ca: 'Gratis a partir de {0} en productes (sense IVA)', es: 'Gratis a partir de {0} en productos (sin IVA)', en: 'Free from {0} in products (excl. VAT)', fr: 'Gratuite dès {0} de produits (HT)', de: 'Kostenlos ab {0} Warenwert (netto)', ar: 'مجاني ابتداءً من {0} من المنتجات (بدون ضريبة)' }
+};
+function hxTP(k) { var l = (typeof cpLang === 'function' && cpLang()) || 'ca'; return (HX_TXT_PORTS[k][l] || HX_TXT_PORTS[k].ca); }
+// Barra «envío gratis» del cistell: quant falta per arribar al mínim
+function hxBarraPorts(vol) {
+  var falta = hxRedon(HX_ENVIO_GRATIS - vol), pct = Math.max(4, Math.min(100, Math.round(vol / HX_ENVIO_GRATIS * 100)));
+  var ok = falta <= 0;
+  return '<div class="hx-ports' + (ok ? ' ok' : '') + '" role="status">' +
+    '<div class="hx-ports-t">' + (ok ? '🚚 ' + escHtml(hxTP('fet')) : escHtml(hxTP('falta')).replace('{0}', '<strong>' + hxFormatPrice(falta) + '</strong>')) + '</div>' +
+    '<div class="hx-ports-b" aria-hidden="true"><span style="width:' + pct + '%"></span></div>' +
+    (ok ? '' : '<div class="hx-ports-n">' + escHtml(hxTP('nota')).replace('{0}', hxFormatPrice(HX_ENVIO_GRATIS)) + '</div>') +
+    '</div>';
+}
 function renderCart() {
   guardarCarret();
   updateCartBadge();
@@ -1722,15 +1832,18 @@ function renderCart() {
   }).join('');
 
   // IVA sobre productos + transporte (precio sin descuento; al pagar se cobra con el descuento)
+  var vol = keys.reduce(function(s, k){ return s + cart[k].total; }, 0);
+  TRANSPORT = hxPorts(vol);
   var iva   = hxRedon(hxRedon(subtotal + TRANSPORT) * IVA_PCT);
   var total = hxRedon(subtotal + TRANSPORT + iva);
 
   items.innerHTML += '<div style="margin-top:0.8rem;padding-top:0.8rem;border-top:1px dashed #ddd;font-size:0.82rem;color:#666;">' +
     '<div style="display:flex;justify-content:space-between;padding:0.3rem 0;"><span>Subtotal</span><span>' + hxFormatPrice(subtotal) + '</span></div>' +
-    '<div style="display:flex;justify-content:space-between;padding:0.3rem 0;"><span>Transport</span><span>' + hxFormatPrice(TRANSPORT) + '</span></div>' +
+    '<div style="display:flex;justify-content:space-between;padding:0.3rem 0;"><span>Transport</span><span>' + hxTxtPorts(TRANSPORT) + '</span></div>' +
     '<div style="display:flex;justify-content:space-between;padding:0.3rem 0;"><span>IVA (21%)</span><span>' + hxFormatPrice(iva) + '</span></div>' +
     '</div>';
 
+  items.innerHTML += hxBarraPorts(vol);
   if (tot) tot.style.display = 'flex';
   if (totAmt) totAmt.innerHTML = '<strong style="font-size:1.1rem;">' + hxFormatPrice(total) + '</strong>';
 }
@@ -1869,7 +1982,7 @@ function htmlComanda(inv, items, clientInfo) {
   }).join('');
   var totalDescompte = items.reduce(function(s,i){ return s + (i.discountRate > 0 ? (i.rawTotal - i.total) : 0); }, 0);
   var subtotal = items.reduce(function(s,i){ return s + i.total; }, 0);
-  var transport = TRANSPORT || 0;
+  var transport = hxPortsComanda(inv, subtotal, 0);
   var base = subtotal + transport;
   var iva = base * IVA_PCT;
   return '<!DOCTYPE html><html lang="ca"><head><meta charset="UTF-8"><title>Comanda ' + escHtml(inv.invoiceNum) + ' · HIGIENEX S.L.</title>' +
@@ -2006,6 +2119,10 @@ function generateComanda() {
     total: total,
     dtoCliPct: imp.pct,
     dtoCliImp: imp.dteCli,
+    codi: imp.codi,
+    codiPct: imp.codiPct,
+    codiImp: imp.dteCodi,
+    transport: imp.transport,
     email: (clientInfo.email && clientInfo.email !== '-') ? clientInfo.email : '',
     dateStr: dateStr,
     entregaStr: entregaStr
@@ -2080,6 +2197,7 @@ function saveOrderToHistory(inv, items) {
   var email = (window.HX_USER && window.HX_USER.email) || inv.email || '';
   // La promesa queda guardada: el correu amb el PDF espera que la comanda existeixi al servidor.
   window.HX_ORDER_SAVED = hxApi('/orders', { method: 'POST', body: { invoiceNum: inv.invoiceNum, total: inv.total, email: email, site: window.HX_SEDE_SEL || '',
+    codigo: inv.codi || '',
     items: (items || []).map(function(it){ return { name: it.name, qty: it.qty, total: it.total }; }) } })
     .then(function(){ if (ambCompte) { HX_SERVER_ORDERS = null; renderOrderHistory(); } return email; })
     .catch(function(e){
@@ -2176,6 +2294,7 @@ function sendOrder() {
 
   var historyItems = keys.map(function(k){ return { name: k, qty: cart[k].qty, total: cart[k].total, rawTotal: cart[k].rawTotal, discountRate: cart[k].discountRate || 0 }; });
   saveOrderToHistory(inv, historyItems);
+  window.HX_CODI = null; // el codi ja s'ha fet servir en aquesta comanda
   try { cpRegistrarComanda(inv, historyItems); } catch(err) { console.warn('No s\'ha pogut registrar la comanda al panel de client:', err); }
 
   // Es genera el justificant en PDF (sense descarregar-lo) per adjuntar-lo
@@ -2262,6 +2381,7 @@ function sendOrder() {
       var dteC = keys.reduce(function(s,k){ var it = cart[k]; return s + (it.discountRate > 0 ? it.rawTotal - it.total : 0); }, 0);
       if (dteC > 0.004) liniesC += '\n' + Tc('Descompte per volum') + ': -' + eurC(dteC);
       if (inv.dtoCliPct) liniesC += '\n' + Tc('Descompte de client ({0} %)', inv.dtoCliPct) + ': -' + eurC(inv.dtoCliImp);
+      if (inv.codiImp > 0) liniesC += '\n' + Tc('Codi de descompte {0} ({1} %)', inv.codi, inv.codiPct) + ': -' + eurC(inv.codiImp);
       var paramsC = {
         email: inv.email,
         name: (!window.HX_USER && window.HX_GUEST && HX_GUEST.name) || (document.getElementById('userName') || {}).textContent || '',

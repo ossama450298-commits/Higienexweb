@@ -520,3 +520,38 @@ html.hx-en-mant, html.hx-en-mant body { overflow: hidden; }
 #hxMant .hxmant-tel a { color: #F2A900; font-weight: 800; font-size: 20px; text-decoration: none; white-space: nowrap; }
 #hxMant .hxmant-tel a:focus-visible { outline: 2px solid #F2A900; outline-offset: 3px; }
 #hxMant .hxmant-auto { font-size: 13px; color: #8FA6B4; margin: 0; }
+
+/* Carret: barra «envío gratis» */
+.hx-ports { margin-top: 0.9rem; padding: 0.75rem 0.85rem; border-radius: 12px; background: #F3F7FB; border: 1px solid #DCE7F1; font-size: 0.82rem; color: #33424F; }
+.hx-ports.ok { background: #ECFDF3; border-color: #BBF0CF; color: #166534; }
+.hx-ports-t strong { color: #0B3D6B; }
+.hx-ports-b { height: 6px; border-radius: 3px; background: #DCE7F1; margin-top: 0.5rem; overflow: hidden; }
+.hx-ports-b span { display: block; height: 100%; border-radius: 3px; background: #F2A900; transition: width 0.3s ease; }
+.hx-ports.ok .hx-ports-b span { background: #16A34A; }
+.hx-ports-n { margin-top: 0.4rem; font-size: 0.74rem; color: #5C6B78; }
+@media (prefers-reduced-motion: reduce) { .hx-ports-b span { transition: none; } }
+
+/* Pago: código de descuento */
+.hx-codi { margin: -0.4rem 0 1.1rem; }
+.hx-codi label { display: block; font-size: 0.82rem; font-weight: 600; color: #33424F; margin-bottom: 0.35rem; }
+.hx-codi-fila { display: flex; gap: 0.5rem; }
+.hx-codi-fila input { flex: 1; min-width: 0; padding: 0.6rem 0.75rem; border: 1.5px solid #D9E5F0; border-radius: 10px; font-size: 0.92rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.hx-codi-fila input:focus { outline: none; border-color: #0B3D6B; box-shadow: 0 0 0 3px rgba(11, 61, 107, 0.12); }
+.hx-codi-fila button { padding: 0.6rem 1rem; border: 0; border-radius: 10px; background: #0E2A3F; color: #fff; font-weight: 700; font-size: 0.88rem; cursor: pointer; }
+.hx-codi-fila button:disabled { opacity: 0.6; cursor: default; }
+.hx-codi #payCodiMsg { margin: 0.4rem 0 0; font-size: 0.8rem; }
+
+/* Preferits: cor a les targetes del catàleg */
+.pedido-card-new .prod-img-wrap { position: relative; }
+.hx-fav { position: absolute; top: 0.55rem; left: 0.55rem; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #E3EAEF; background: rgba(255, 255, 255, 0.94); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; z-index: 2; }
+.hx-fav svg { width: 20px; height: 20px; fill: none; stroke: #0E2A3F; stroke-width: 2; stroke-linejoin: round; }
+.hx-fav.on svg { fill: #D6336C; stroke: #D6336C; }
+.hx-fav:hover { border-color: #D6336C; }
+.hx-fav:focus-visible { outline: 3px solid #F2A900; outline-offset: 2px; }
+/* Àrea de client: preferits i habituals */
+.hxa-favs { margin-top: 1rem; }
+.hxa-fav-llista { list-style: none; margin: 0.4rem 0 0.8rem; padding: 0; }
+.hxa-fav-llista li { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.55rem 0; border-top: 1px solid #E3EAEF; }
+.hxa-fav-llista li:first-child { border-top: 0; }
+.hxa-fav-nom { display: flex; flex-direction: column; font-weight: 600; min-width: 0; }
+.hxa-fav-nom small { font-weight: 400; color: #5C6B78; font-size: 0.78rem; }

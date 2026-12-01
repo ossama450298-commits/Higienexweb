@@ -82,13 +82,14 @@
 </script>
 <!-- Pantalla de carga: siempre al abrir o recargar la web (tapa la portada mientras se cargan los estilos); se quita en cuanto la web está lista -->
 <script>document.documentElement.classList.add('hx-recarga');</script>
+<script>/* Si un script de la web falla al cargar (p. ej. un error puntual 503 de GitHub Pages), es torna a demanar una vegada. */window.addEventListener('error',function(e){var s=e.target;if(!s||s.tagName!=='SCRIPT'||!s.src||s.getAttribute('data-hx-reintent')||s.src.indexOf(location.origin)!==0)return;var n=document.createElement('script');n.src=s.src+(s.src.indexOf('?')<0?'?':'&')+'r='+Date.now();n.setAttribute('data-hx-reintent','1');setTimeout(function(){document.head.appendChild(n);},800);},true);</script>
 <style>#hxRecarga{display:none}html.hx-recarga #hxRecarga{display:flex;position:fixed;inset:0;z-index:2147483600;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(ellipse at center,#123651 0%,#0E2A3F 60%,#09202F 100%);transition:opacity .35s ease}#hxRecarga.hxr-fuera{opacity:0;pointer-events:none}#hxRecarga .hxr-logo{font:800 clamp(34px,8vw,52px)/1 Georgia,'Times New Roman',serif;letter-spacing:2px;color:#fff;animation:hxrEntra .45s ease-out both}#hxRecarga .hxr-logo span{color:#F2A900}#hxRecarga .hxr-barra{position:relative;width:min(180px,46vw);height:3px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}#hxRecarga .hxr-barra span{position:absolute;inset:0 auto 0 0;width:38%;border-radius:3px;background:#F2A900;animation:hxrBarra 1.1s ease-in-out infinite}@keyframes hxrBarra{from{transform:translateX(-100%)}to{transform:translateX(265%)}}@keyframes hxrEntra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){#hxRecarga .hxr-logo,#hxRecarga .hxr-barra span{animation:none}}</style>
 <style>#splashScreen{display:none!important}#home:not(.hxh-home),#heroLogoWrap{visibility:hidden}</style>
 <script>try{var hxQ=(location.search.match(/[?&]lang=(ca|es|en|fr|de|ar)\b/)||[])[1];if(hxQ)localStorage.setItem('hx_lang',hxQ);}catch(e){}try{var hxL=localStorage.getItem('hx_lang');if(/^(es|en|fr|de|ar)$/.test(hxL)){var hxS=document.createElement('script');hxS.src='i18n/'+hxL+'.js';hxS.async=true;hxS.setAttribute('data-hx-idioma',hxL);document.head.appendChild(hxS);}if(hxL==='ar'){document.documentElement.setAttribute('dir','rtl');document.documentElement.setAttribute('lang','ar');document.documentElement.classList.add('hx-rtl');}}catch(e){}</script>
 <!-- Estilos del diseño: en la cabecera para que nunca se vea la web con los estilos antiguos -->
 <link rel="stylesheet" href="app-2.css?v=20261124k">
 <link rel="stylesheet" href="portada.css?v=20261130a">
-<link rel="stylesheet" href="disseny.css?v=20261124m">
+<link rel="stylesheet" href="disseny.css?v=20261201a">
 <link rel="stylesheet" href="area-cliente.css?v=20261126c">
 <link rel="stylesheet" href="rtl.css?v=20261124k">
 </head>
@@ -2001,6 +2002,14 @@
         <span id="paymentTotalDisplay" style="font-size:1.35rem;font-weight:800;color:#0B3D6B;">0,00 €</span>
       </div>
       <p id="paymentDteNote" style="display:none;margin:-0.7rem 0 1.1rem;font-size:0.82rem;color:#6b5212;text-align:end;"></p>
+      <div class="hx-codi">
+        <label id="payCodiLbl" for="payCodi">Tens un codi de descompte?</label>
+        <div class="hx-codi-fila">
+          <input id="payCodi" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BENVINGUDA10" onkeydown="if(event.key==='Enter'){event.preventDefault();hxAplicarCodi();}">
+          <button type="button" id="payCodiBtn" onclick="hxAplicarCodi()">Aplicar</button>
+        </div>
+        <p id="payCodiMsg" role="status" style="display:none;"></p>
+      </div>
 
       <div style="display:flex;flex-direction:column;gap:0.55rem;margin-bottom:1.1rem;">
         <button type="button" onclick="hxQuickPay('applepay',this)" class="hx-quickpay-btn" style="display:flex;align-items:center;justify-content:center;gap:0.4rem;width:100%;padding:0.7rem;border:none;border-radius:10px;background:#000;color:#fff;font-weight:700;font-size:0.92rem;cursor:pointer;font-family:-apple-system,'SF Pro Text',Arial,sans-serif;">
@@ -2315,7 +2324,7 @@
           <input class="admin-input" id="adminNewCompany" placeholder="Empresa (opcional)" data-i18n-placeholder="t504">
           <input class="admin-input" id="adminNewCif" placeholder="CIF (B12345678)">
           <input class="admin-input" id="adminNewPass" type="password" placeholder="Contrasenya" data-i18n-placeholder="t501">
-          <select class="admin-input" id="adminNewRole">
+          <select class="admin-input" id="adminNewRole" aria-label="Rol del nou usuari">
             <option value="client" data-i18n-key="t455">Client</option>
             <option value="professor" data-i18n-key="t468">Professor</option>
             <option value="admin" data-i18n-key="t450">Admin</option>
@@ -2455,7 +2464,7 @@
   </div>
 </div>
 
-<script src="app-2.js?v=20261130a" defer></script>
+<script src="app-2.js?v=20261201a" defer></script>
 <script src="mantenimiento.js?v=20261124m" defer></script>
 <script src="monica-ia.js?v=20261124k" defer></script>
 
@@ -2485,15 +2494,15 @@
     <div id="hgCookiePersonalitzar" style="display:none;text-align:left;margin-top:1rem;padding-top:1rem;border-top:1px solid #E0E0E0;">
       <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0;">
         <div><strong style="font-size:0.85rem;color:#0B3D6B;" data-i18n-key="t679">Necessàries</strong><div data-i18n-key="t680" class="hx-u60">Imprescindibles per al funcionament del lloc. Sempre actives.</div></div>
-        <input type="checkbox" checked disabled style="width:20px;height:20px;flex-shrink:0;margin-left:0.8rem;">
+        <input type="checkbox" checked disabled aria-label="Cookies necessàries (sempre actives)" style="width:20px;height:20px;flex-shrink:0;margin-left:0.8rem;">
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0;">
         <div><strong style="font-size:0.85rem;color:#0B3D6B;" data-i18n-key="t681">Preferències</strong><div data-i18n-key="t682" class="hx-u60">Recorden el teu idioma i la teva sessió.</div></div>
-        <input id="hgCookiePref" type="checkbox" checked style="width:20px;height:20px;flex-shrink:0;margin-left:0.8rem;">
+        <input id="hgCookiePref" type="checkbox" aria-label="Cookies de preferències" checked style="width:20px;height:20px;flex-shrink:0;margin-left:0.8rem;">
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0;">
         <div><strong style="font-size:0.85rem;color:#0B3D6B;" data-i18n-key="t683">Analítiques</strong><div data-i18n-key="t684" class="hx-u60">Recompte anònim de les pàgines visitades, al nostre servidor. Sense Google Analytics.</div></div>
-        <input id="hgCookieAnalytics" type="checkbox" style="width:20px;height:20px;flex-shrink:0;margin-left:0.8rem;">
+        <input id="hgCookieAnalytics" type="checkbox" aria-label="Cookies analítiques" style="width:20px;height:20px;flex-shrink:0;margin-left:0.8rem;">
       </div>
       <button onclick="hgSavePersonalitzat()" class="hg-cookie-btn-primary" type="button" style="width:100%;margin-top:0.8rem;" data-i18n-key="t685">Guardar preferències</button>
     </div>
@@ -2502,8 +2511,8 @@
 
 <!-- CERCADOR GLOBAL DE LA WEB -->
 <script src="i18n/ca.js?v=20261125h" defer></script>
-<script src="i18n.js?v=20261124k" defer></script>
-<script src="portada.js?v=20261130a" defer></script>
+<script src="i18n.js?v=20261201a" defer></script>
+<script src="portada.js?v=20261201a" defer></script>
 <!-- PDF: solo hacen falta al generar un documento; después de la portada para que esta salga antes -->
 <script src="textos-fixos.js?v=20261124k" defer></script>
 <script src="missatges.js?v=20261124k" defer></script>
@@ -2516,7 +2525,8 @@
 <script src="pagament-prova.js?v=20261124k" defer></script>
 <script src="valoraciones.js?v=20261124k" defer></script>
 <script src="seguimiento.js?v=20261124k" defer></script>
-<script src="area-cliente.js?v=20261126b" defer></script>
+<script src="area-cliente.js?v=20261201a" defer></script>
+<script src="favorits.js?v=20261201a" defer></script>
 <script src="guia-clientes.js?v=20261125f" defer></script>
 <script src="incidencia.js?v=20261126c" defer></script>
 <script src="monica-area.js?v=20261125g" defer></script>
