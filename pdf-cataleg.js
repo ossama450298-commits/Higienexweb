@@ -310,7 +310,10 @@
     if (typeof CMP_DATA === 'undefined') return;
     Object.keys(CMP_DATA).forEach(function (n) {
       if (FOTOS[clau(n)]) return;
-      carregarImatge(slug(n), 420).then(function (f) { if (f) FOTOS[clau(n)] = f; });
+      // la versió de 360 px (img/prod-…-360.webp) ja dona prou detall per a la miniatura i pesa 3-4 vegades menys
+      carregarImatge(slug(n).replace(/\.webp$/, '-360.webp'), 420)
+        .then(function (f) { return f || carregarImatge(slug(n), 420); })
+        .then(function (f) { if (f) FOTOS[clau(n)] = f; });
     });
   }
   if (document.readyState === 'complete') setTimeout(precarregar, 1500);

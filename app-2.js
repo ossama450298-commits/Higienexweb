@@ -205,7 +205,7 @@ function hxSetApiToken(t){ try { if (t) localStorage.setItem('hx_api_token', t);
 async function hxApi(path, opts) {
   opts = opts || {};
   var headers = { 'Content-Type': 'application/json' };
-  var tok = hxApiToken(); if (tok) headers.Authorization = 'Bearer ' + tok;
+  var tok = opts.token || hxApiToken(); if (tok) headers.Authorization = 'Bearer ' + tok;
   var r = await fetch(HX_API_BASE + path, { method: opts.method || 'GET', headers: headers,
     body: opts.body ? JSON.stringify(opts.body) : undefined });
   var d = {}; try { d = await r.json(); } catch(e) {}
@@ -921,10 +921,25 @@ function setLoggedInUser(name, avatar, role, email, skipSave) {
 }
 
 function logout() {
-  if (hxApiToken()) { hxApi('/logout', { method: 'POST' }).catch(function(){}); }
+  // El cistell del client ja és al seu compte: es guarda el darrer canvi pendent i es buida aquí,
+  // perquè no passi al compte de qui entri després en aquest navegador (el recupera en tornar a entrar).
+  var eraClient = !!(window.HX_USER && window.HX_USER.role !== 'admin' && hxApiToken());
+  var tokSortir = hxApiToken();
+  if (tokSortir) {
+    // primer es desa el cistell i després es tanca la sessió al servidor (amb el mateix token)
+    (eraClient ? hxDesarCarretAra() : Promise.resolve()).then(function () {
+      return hxApi('/logout', { method: 'POST', token: tokSortir });
+    }).catch(function(){});
+  }
   hxSetApiToken('');
   window.HX_PROFILE = null; HX_SERVER_ORDERS = null;
   window.HX_USER = null;
+  if (eraClient) {
+    Object.keys(cart).forEach(function (k) { delete cart[k]; });
+    try { localStorage.removeItem('hx_cart'); } catch(e) {}
+    _hxCarretUltim = null;
+    if (typeof renderCart === 'function') renderCart();
+  }
   if (hxPortalToken()) { hxPortal('/logout', { method: 'POST' }).catch(function(){}); }
   hxSetPortalToken('');
   CP_DB.cliente = { team: [] }; CP_DB.facturas = []; CP_DB.comandes = []; CP_DB.productos = {};
@@ -1198,6 +1213,7 @@ function hxSincronitzarCarret() {
   if (!window.HX_USER || window.HX_USER.role === 'admin' || typeof hxApiToken !== 'function' || !hxApiToken()) return;
   clearTimeout(_hxCarretTimer);
   _hxCarretTimer = setTimeout(function () {
+    _hxCarretTimer = null;
     var items = Object.keys(cart).map(function (k) { return { name: k, qty: cart[k].qty }; });
     var txt = JSON.stringify(items);
     if (txt === _hxCarretUltim) return;
@@ -1206,6 +1222,15 @@ function hxSincronitzarCarret() {
   }, 1500);
 }
 window.hxSincronitzarCarret = hxSincronitzarCarret;
+// En tancar la sessió: si hi ha un canvi del cistell esperant, s'envia ja (amb el token encara vàlid)
+function hxDesarCarretAra() {
+  if (!_hxCarretTimer) return Promise.resolve();
+  clearTimeout(_hxCarretTimer);
+  _hxCarretTimer = null;
+  var items = Object.keys(cart).map(function (k) { return { name: k, qty: cart[k].qty }; });
+  if (JSON.stringify(items) === _hxCarretUltim) return Promise.resolve();
+  return hxApi('/cuenta/carrito', { method: 'POST', body: { items: items } }).catch(function () {});
+}
 // En iniciar sessió amb el cistell buit (p. ej. des del mòbil, amb l'enllaç del correu), es recupera
 // el cistell guardat al compte.
 function hxRecuperarCarret() {

@@ -161,7 +161,7 @@
     var cards = DEST.map(function (p) {
       var preu = preuDe(p.nom, p.preu);
       return '<article class="hxh-prod">' +
-        '<button type="button" class="hxh-prod-img" data-fitxa="' + esc(p.nom) + '" aria-label="' + esc(p.nom) + '"><img src="' + p.img + '" alt="" loading="lazy" width="160" height="160"></button>' +
+        '<button type="button" class="hxh-prod-img" data-fitxa="' + esc(p.nom) + '" aria-label="' + esc(p.nom) + '"><img src="' + p.img + '" srcset="' + p.img.replace('.webp', '-360.webp') + ' 360w, ' + p.img + ' 900w" sizes="(max-width: 760px) 72px, 134px" alt="" loading="lazy" width="160" height="160"></button>' +
         '<div class="hxh-prod-body"><span class="hxh-prod-sector" data-hxm="' + p.sector + '"></span>' +
         '<h3>' + esc(p.nom) + '</h3>' +
         (preu ? '<p class="hxh-prod-preu"><b>' + eur(preu) + '</b> <span data-hxm="garrafa"></span></p>' : '') +
@@ -457,7 +457,7 @@
     carregar('monica-i18n-data.js?v=20261123c').catch(function () { /* el xat té respostes de reserva */ });
     // Tot el que fa PDF (llibreries i scripts propis) es carrega després de la portada, en ordre.
     var PDF = ['jspdf.umd.min.js', 'jspdf.plugin.autotable.min.js', 'pdf-i18n.js?v=20261201a', 'pdf-arab.js?v=20261201a',
-      'pdf-kit.js?v=20261126a', 'pdf-docs.js?v=20261201a', 'pdf-cataleg.js?v=20261126a', 'pdf-fitxes.js?v=20261126a', 'html2canvas.min.js'];
+      'pdf-kit.js?v=20261126a', 'pdf-docs.js?v=20261201a', 'pdf-cataleg.js?v=20261202a', 'pdf-fitxes.js?v=20261126a', 'html2canvas.min.js'];
     window.hxPdfLlest = PDF.reduce(function (cadena, src) { return cadena.then(function () { return carregar(src); }); }, Promise.resolve())
       .then(function () { if (typeof window.hxEmbolcallarDocs === 'function') window.hxEmbolcallarDocs(); })
       .catch(function (e) { console.warn('Llibreria no carregada:', e); });
