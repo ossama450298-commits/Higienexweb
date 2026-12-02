@@ -1068,6 +1068,7 @@ function cpTx(){
 // Envia la factura en PDF a l'email de l'usuari de l'àrea de clients (el servidor
 // comprova que la factura és seva i l'envia només a la seva adreça).
 function cpEnviarFacturaEmail(num, btn){
+  if (window.hxEsperaPdf && window.hxEsperaPdf(function () { cpEnviarFacturaEmail(num, btn); })) return; // llibreries de PDF sota demanda (portada.js)
   if (!(window.HXPDF_DOCS && HXPDF.disponible())) { showToast(cpTx('No s’ha pogut enviar la factura. Torna-ho a provar més tard.'), '⚠️'); return; }
   var doc;
   window.HXPDF_SENSE_DESAR = true;
@@ -1114,6 +1115,7 @@ function cpOpenOrDownloadHtml(html, filename){
 }
 
 function cpDescarregarExtracte(){
+  if (window.hxEsperaPdf && window.hxEsperaPdf(function () { cpDescarregarExtracte(); })) return; // llibreries de PDF sota demanda (portada.js)
   if (window.HXPDF_DOCS && HXPDF.disponible()) return HXPDF_DOCS.extracte();
   var fac = CP_DB.facturas.slice().sort(function(a,b){ return a.fecha.localeCompare(b.fecha); });
   var c = CP_DB.cliente;
@@ -1206,6 +1208,7 @@ window.cpDescarregarExtracte = cpDescarregarExtracte;
 
 
 function cpDescarregarFactura(num){
+  if (window.hxEsperaPdf && window.hxEsperaPdf(function () { cpDescarregarFactura(num); })) return; // llibreries de PDF sota demanda (portada.js)
   if (window.HXPDF_DOCS && HXPDF.disponible()) return HXPDF_DOCS.factura(num);
   var f=CP_DB.facturas.find(function(x){return x.num===num;}); if(!f) return;
   var c=CP_DB.cliente;
@@ -1497,6 +1500,7 @@ function cpViewImpacte(){
 window.cpViewImpacte = cpViewImpacte;
 
 function cpDescarregarCertificatImpacte(){
+  if (window.hxEsperaPdf && window.hxEsperaPdf(function () { cpDescarregarCertificatImpacte(); })) return; // llibreries de PDF sota demanda (portada.js)
   if (window.HXPDF_DOCS && HXPDF.disponible()) return HXPDF_DOCS.certificatImpacte();
   var d = hxCalcularImpacteCliente();
   var c = CP_DB.cliente;

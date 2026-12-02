@@ -542,6 +542,7 @@
     setTimeout(function () { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
   }
   function pdfComanda(o) {
+    if (window.hxEsperaPdf && window.hxEsperaPdf(function () { pdfComanda(o); })) return; // llibreries de PDF sota demanda (portada.js)
     if (!(window.HXPDF_DOCS && window.HXPDF && window.HXPDF.disponible())) { toast(t('errGen'), '⚠️'); return; }
     var u = window.HX_PROFILE || window.HX_USER || {};
     var d = new Date(o.date), e = new Date(d);

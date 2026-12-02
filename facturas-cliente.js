@@ -54,6 +54,7 @@
 
   /* PDF de la factura, amb el mateix aspecte que els altres documents de la web */
   function pdf(f) {
+    if (window.hxEsperaPdf && window.hxEsperaPdf(function () { pdf(f); })) return; // llibreries de PDF sota demanda (portada.js)
     if (!window.HXPDF || !HXPDF.disponible || !HXPDF.disponible()) return;
     var T = function () { return window.HXT ? HXT.apply(null, arguments) : arguments[0]; };
     var C = HXPDF.C, e = HXPDF.eur;

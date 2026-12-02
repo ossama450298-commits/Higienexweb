@@ -860,3 +860,19 @@
   overflow: hidden;
   position: relative;
 }
+
+/* ── Registre: errors sota cada camp (registre.js) ── */
+.hx-reg-err { color: #B42318; font-size: 0.8rem; font-weight: 600; text-align: left; margin: 0.35rem 0 0; line-height: 1.4; }
+.hx-reg-err-gen { background: #FEF3F2; border: 1px solid #FECDCA; border-radius: 10px; padding: 0.6rem 0.8rem; margin: 0 0 0.9rem; }
+.hx-reg-link { background: none; border: 0; padding: 0; color: #0B3D6B; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.hx-reg-req { color: #5B6B78; font-size: 0.78rem; text-align: left; margin: 0.35rem 0 0; }
+.hx-reg-req.ok { color: #157347; font-weight: 600; }
+input.hx-reg-mal { border-color: #D92D20 !important; }
+html[dir="rtl"] .hx-reg-err, html[dir="rtl"] .hx-reg-req { text-align: right; }
+
+/* ── Avís per confirmar el correu (verificar.js) ── */
+.hx-verif { background: #FFF8E6; border: 1px solid #F2D48A; border-radius: 14px; padding: 1rem 1.1rem; margin: 0 0 1.2rem; color: #3D3000; }
+.hx-verif strong { display: block; font-size: 0.98rem; margin-bottom: 0.3rem; }
+.hx-verif p { margin: 0 0 0.7rem; font-size: 0.88rem; line-height: 1.5; }
+.hx-verif .hx-verif-msg { margin: 0.5rem 0 0; font-weight: 600; }
+.hx-verif .hx-verif-msg:empty { display: none; }

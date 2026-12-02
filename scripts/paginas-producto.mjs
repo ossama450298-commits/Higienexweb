@@ -20,6 +20,26 @@ try {
 } catch (e) {
   console.warn('Sin valoraciones (no se ha podido leer la API):', e.message);
 }
+// Mida d'una imatge WebP (capçalera VP8, VP8L o VP8X)
+function midaWebp(fitxer) {
+  const b = fs.readFileSync(fitxer);
+  const tipus = b.toString('ascii', 12, 16);
+  if (tipus === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  if (tipus === 'VP8L') {
+    const v = b.readUInt32LE(21);
+    return [1 + (v & 0x3fff), 1 + ((v >> 14) & 0x3fff)];
+  }
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}
+// La foto es veu dins d'un requadre de 260 × 260: si hi ha la versió de 360 px, el navegador la fa
+// servir quan n'hi ha prou (amplada real de la foto dins del requadre).
+function srcsetFoto(s) {
+  const petita = `img/prod-${s}-360.webp`, gran = `img/prod-${s}.webp`;
+  if (!fs.existsSync(petita) || !fs.existsSync(gran)) return '';
+  const [w, h] = midaWebp(gran);
+  const ample = Math.round(w >= h ? 260 : (260 * w) / h);
+  return ` srcset="../../${petita} 360w, ../../${gran} ${w}w" sizes="${ample}px"`;
+}
 const src = fs.readFileSync('app-2.js', 'utf8');
 const trozo = (nombre) => {
   const i = src.indexOf('var ' + nombre + ' = ');
@@ -120,7 +140,7 @@ a{display:inline-block;margin-top:12px;padding:12px 22px;border-radius:10px;back
 </head>
 <body>
 <main>
-<img src="../../img/prod-${s}.webp" alt="${esc(p.name)}" width="260" height="260">
+<img src="../../img/prod-${s}.webp"${srcsetFoto(s)} alt="${esc(p.name)}" width="260" height="260">
 <h1>${esc(p.name)}</h1>
 <div class="precio">${eur(p.price)} <small>/ garrafa 5 L</small></div>
 ${bloqueResenas}

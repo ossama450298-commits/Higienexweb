@@ -453,15 +453,39 @@
   function carregarDiferit() {
     // Llibreria de codis QR (factures, fitxes i PDF): tothom que la fa servir comprova si ja hi és.
     if (!window.QRCode) carregar('vendor/qrcode.min.js').catch(function () { /* els QR tenen alternativa */ });
-    // Respostes de l'assistent virtual: només fan falta quan s'obre el xat.
-    carregar('monica-i18n-data.js?v=20261123c').catch(function () { /* el xat té respostes de reserva */ });
-    // Tot el que fa PDF (llibreries i scripts propis) es carrega després de la portada, en ordre.
-    var PDF = ['jspdf.umd.min.js', 'jspdf.plugin.autotable.min.js', 'pdf-i18n.js?v=20261201a', 'pdf-arab.js?v=20261201a',
-      'pdf-kit.js?v=20261126a', 'pdf-docs.js?v=20261201a', 'pdf-cataleg.js?v=20261202a', 'pdf-fitxes.js?v=20261126a', 'html2canvas.min.js'];
-    window.hxPdfLlest = PDF.reduce(function (cadena, src) { return cadena.then(function () { return carregar(src); }); }, Promise.resolve())
-      .then(function () { if (typeof window.hxEmbolcallarDocs === 'function') window.hxEmbolcallarDocs(); })
-      .catch(function (e) { console.warn('Llibreria no carregada:', e); });
+    // Les respostes de l'assistent virtual i les llibreries de PDF es baixen quan fan falta (vegeu a sota).
+    // Amb la primera interacció (tocar, clicar o una tecla; no amb el desplaçament) es comencen a baixar
+    // les de PDF: quan algú pugui demanar un document, normalment ja hi seran.
+    var primera = function () {
+      ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) { document.removeEventListener(ev, primera, true); });
+      carregarPdf().catch(function () { /* es tornarà a provar en demanar un PDF */ });
+    };
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, primera, { capture: true, passive: true }); });
   }
+
+  /* ---------- PDF: llibreries (≈ 200 KB) només quan fan falta ---------- */
+  var PDF = ['jspdf.umd.min.js', 'jspdf.plugin.autotable.min.js', 'pdf-i18n.js?v=20261201a', 'pdf-arab.js?v=20261201a',
+    'pdf-kit.js?v=20261126a', 'pdf-docs.js?v=20261201a', 'pdf-cataleg.js?v=20261202a', 'pdf-fitxes.js?v=20261126a', 'html2canvas.min.js'];
+  var pdfPromesa = null;
+  function carregarPdf() {
+    if (!pdfPromesa) {
+      pdfPromesa = PDF.reduce(function (cadena, src) { return cadena.then(function () { return carregar(src); }); }, Promise.resolve())
+        .then(function () { if (typeof window.hxEmbolcallarDocs === 'function') window.hxEmbolcallarDocs(); window.hxPdfIntentat = true; })
+        .catch(function (e) { console.warn('Llibreria no carregada:', e); window.hxPdfIntentat = true; pdfPromesa = null; throw e; });
+    }
+    return pdfPromesa;
+  }
+  window.hxCarregarPdf = carregarPdf;
+  // Compatibilitat: «await window.hxPdfLlest» (proves) comença la baixada i espera que acabi
+  try { Object.defineProperty(window, 'hxPdfLlest', { configurable: true, get: function () { return carregarPdf().catch(function () {}); } }); } catch (e) { /* navegador antic */ }
+  // Al principi de cada funció que fa un PDF: si les llibreries encara no hi són, s'espera i es torna a
+  // cridar la funció («fer»). Si fallen, la funció continua amb la seva alternativa (versió imprimible).
+  window.hxEsperaPdf = function (fer) {
+    if (window.hxPdfIntentat) return false;
+    if (typeof window.showToast === 'function') window.showToast('Preparant el document…', '📄');
+    carregarPdf().then(fer, fer);
+    return true;
+  };
 
   // Excel (880 KB): es descarrega només quan algú exporta o puja un fitxer d'Excel.
   var xlsxPromesa = null;

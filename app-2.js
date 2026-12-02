@@ -286,6 +286,12 @@ function hxTopicAnswer(topicId, lang){
   if (!t) return null;
   return t.a[lang] || t.a['ca'] || '';
 }
+// Salutació si les dades del xat no s'han pogut baixar
+function hxTopicAnswerReserva(lang){
+  return ({ ca: 'Hola! Sóc la Mònica, l\'assistent d\'HIGIENEX. En què et puc ajudar?', es: '¡Hola! Soy Mónica, la asistente de HIGIENEX. ¿En qué puedo ayudarte?',
+    en: 'Hi! I\'m Mònica, HIGIENEX\'s assistant. How can I help you?', fr: 'Bonjour ! Je suis Mònica, l\'assistante d\'HIGIENEX. Comment puis-je vous aider ?',
+    de: 'Hallo! Ich bin Mònica, die Assistentin von HIGIENEX. Wie kann ich helfen?', ar: 'مرحبًا! أنا مونيكا، مساعدة HIGIENEX. كيف يمكنني مساعدتك؟' })[lang] || 'Hola!';
+}
 function hxTopicAction(topicId, lang){
   var t = (typeof HX_TOPIC_ANSWERS !== 'undefined') ? HX_TOPIC_ANSWERS[topicId] : null;
   if (!t || !t.action) return null;
@@ -566,16 +572,24 @@ function hxAskAI(userText, lang){
 // El corpus (1,6 MB) ja no es descarrega amb la portada: es carrega quan
 // s'obre el xat o quan cal per respondre una pregunta.
 var HX_FAQ_PROMESA = null;
+// Dades del xat (preguntes freqüents i respostes en 6 idiomes): es baixen en obrir el xat, no en entrar a la web.
+function hxCarregarScriptXat(src, existeix){
+  return new Promise(function(resolve){
+    if (existeix()) return resolve();
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = function(){ resolve(); };
+    s.onerror = function(){ resolve(); };   // sense aquestes dades, el xat té respostes de reserva i la IA
+    document.head.appendChild(s);
+  });
+}
 function hxCarregarFaq(){
-  if (typeof HX_FAQ_DATA !== 'undefined') return Promise.resolve();
+  if (typeof HX_FAQ_DATA !== 'undefined' && typeof HX_TOPIC_ANSWERS !== 'undefined') return Promise.resolve();
   if (!HX_FAQ_PROMESA) {
-    HX_FAQ_PROMESA = new Promise(function(resolve){
-      var s = document.createElement('script');
-      s.src = 'monica-faq-data.js?v=20261123c';
-      s.onload = function(){ resolve(); };
-      s.onerror = function(){ HX_FAQ_PROMESA = null; resolve(); };   // sense FAQ, la IA respon igualment
-      document.head.appendChild(s);
-    });
+    HX_FAQ_PROMESA = Promise.all([
+      hxCarregarScriptXat('monica-faq-data.js?v=20261123c', function(){ return typeof HX_FAQ_DATA !== 'undefined'; }),
+      hxCarregarScriptXat('monica-i18n-data.js?v=20261123c', function(){ return typeof HX_TOPIC_ANSWERS !== 'undefined'; })
+    ]).then(function(){ if (typeof HX_FAQ_DATA === 'undefined' || typeof HX_TOPIC_ANSWERS === 'undefined') HX_FAQ_PROMESA = null; });
   }
   // Com a màxim 5 s d'espera (connexions molt lentes): després es continua sense FAQ.
   return Promise.race([HX_FAQ_PROMESA, new Promise(function(r){ setTimeout(r, 5000); })]);
@@ -652,6 +666,7 @@ function hxRespond(userText){
     setTimeout(function(){
       hxHideTyping();
       hxStat({ k: 'c', s: 'tema', l: lang });
+      if (typeof HX_COMANDA_STATUS === 'undefined') { hxAddMessage(hxTopicAnswerReserva(lang), 'bot'); return; }
       var cs = HX_COMANDA_STATUS[lang] || HX_COMANDA_STATUS['ca'];
       if (!CP_CURRENT_USER) {
         hxAddMessage(cs.noLogin, 'bot');
@@ -744,16 +759,17 @@ function toggleHxChat(force){
     win.classList.add('open');
     var badge = document.getElementById('hxChatBadge');
     if (badge) badge.classList.add('hidden');
-    hxCarregarFaq();   // es va descarregant mentre el client escriu
+    var dadesXat = hxCarregarFaq();   // es va descarregant mentre el client escriu
     if (!HX_CHAT_OPENED) {
       HX_CHAT_OPENED = true;
       var siteLang = cpLang();
       HX_LAST_LANG = siteLang;
       var restored = hxRestoreHistory();
-      if (!restored) {
-        hxAddMessage(hxTopicAnswer('hola', siteLang), 'bot');
-      }
-      hxRenderQuickReplies(siteLang);
+      // la salutació i els botons ràpids surten quan les respostes ja hi són (com a molt 5 s)
+      dadesXat.then(function(){
+        if (!restored) hxAddMessage(hxTopicAnswer('hola', siteLang) || hxTopicAnswerReserva(siteLang), 'bot');
+        hxRenderQuickReplies(siteLang);
+      });
     }
     var input = document.getElementById('hxChatInput');
     if (input) setTimeout(function(){ input.focus(); }, 260);
@@ -836,11 +852,15 @@ async function registerUser() {
   var cifEl=document.getElementById('regCif');
   var cif=cifEl?cifEl.value.trim():'';
   var sector=document.getElementById('regSector').value;
-  if (!name||!email||!password) { alert('Omple tots els camps obligatoris.'); return; }
+  // Errors sota cada camp (registre.js); si aquell fitxer no hi és, es fa servir alert()
+  var errReg = function (id, msg, accio) { if (window.hxRegError) window.hxRegError(id, msg, accio); else alert(msg); };
+  if (window.hxRegNetejar) window.hxRegNetejar();
+  if (!name) { errReg('regName', 'Escriu el teu nom.'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { errReg('regEmail', 'Escriu un email vàlid.'); return; }
+  if (password.length<8) { errReg('regPassword', 'La contrasenya ha de tenir mínim 8 caràcters.'); return; }
   // Camp trampa invisible: només un bot l'omple (el servidor tampoc no el deixa passar)
   var trampa = document.getElementById('regWeb');
   if (trampa && trampa.value) { return; }
-  if (password.length<8) { alert('La contrasenya ha de tenir minim 8 caracters.'); return; }
   _registerInFlight = true;
   var refActiu = hxCodiReferitActiu();
   var res;
@@ -849,8 +869,14 @@ async function registerUser() {
       company: company, cif: cif, sector: sector, ref: refActiu || '', lang: hxIdiomaWeb(), web: trampa ? trampa.value : '' } });
   } catch(e) {
     _registerInFlight = false;
-    if (e.status === 409) { alert('Aquest email ja està registrat. Inicia sessió.'); switchTab('login'); }
-    else alert(e.message || 'No s\'ha pogut completar el registre. Torna-ho a provar.');
+    if (e.status === 409) {
+      errReg(null, 'Aquest email ja està registrat.', { text: 'Inicia sessió', fer: function () {
+        switchTab('login'); var le = document.getElementById('loginEmail'); if (le) { le.value = email; } var lp = document.getElementById('loginPassword'); if (lp) lp.focus();
+      } });
+    }
+    else if (e.status === 400 && /contrasenya/i.test(e.message || '')) errReg('regPassword', e.message);
+    else if (e.status === 400 && /email/i.test(e.message || '')) errReg('regEmail', 'Escriu un email vàlid.');
+    else errReg(null, e.status ? (e.message || 'No s\'ha pogut completar el registre. Torna-ho a provar.') : 'No s\'ha pogut connectar amb el servidor. Torna-ho a provar.');
     return;
   }
   hxSetApiToken(res.token);
@@ -868,6 +894,7 @@ async function registerUser() {
       fields: [['CIF', cif], ['Sector', sector]], referral: refActiu || '' }
   });
   closeAuthModal(); setLoggedInUser(name,'','client',email); showWelcome(name,false);
+  if (window.hxAvisVerificar) window.hxAvisVerificar();
   _registerInFlight = false;
 }
 window.registerUser = registerUser;
@@ -1214,7 +1241,7 @@ function hxSincronitzarCarret() {
   clearTimeout(_hxCarretTimer);
   _hxCarretTimer = setTimeout(function () {
     _hxCarretTimer = null;
-    var items = Object.keys(cart).map(function (k) { return { name: k, qty: cart[k].qty }; });
+    var items = hxItemsCarret();
     var txt = JSON.stringify(items);
     if (txt === _hxCarretUltim) return;
     _hxCarretUltim = txt;
@@ -1222,12 +1249,16 @@ function hxSincronitzarCarret() {
   }, 1500);
 }
 window.hxSincronitzarCarret = hxSincronitzarCarret;
+// El que es guarda al compte: nom, quantitat i preu unitari de la web (l'ERP en calcula l'import)
+function hxItemsCarret() {
+  return Object.keys(cart).map(function (k) { return { name: k, qty: cart[k].qty, price: +cart[k].price || 0 }; });
+}
 // En tancar la sessió: si hi ha un canvi del cistell esperant, s'envia ja (amb el token encara vàlid)
 function hxDesarCarretAra() {
   if (!_hxCarretTimer) return Promise.resolve();
   clearTimeout(_hxCarretTimer);
   _hxCarretTimer = null;
-  var items = Object.keys(cart).map(function (k) { return { name: k, qty: cart[k].qty }; });
+  var items = hxItemsCarret();
   if (JSON.stringify(items) === _hxCarretUltim) return Promise.resolve();
   return hxApi('/cuenta/carrito', { method: 'POST', body: { items: items } }).catch(function () {});
 }
@@ -1245,7 +1276,7 @@ function hxRecuperarCarret() {
       recalcCartLine(it.name);
       n++;
     });
-    if (n) { _hxCarretUltim = JSON.stringify(Object.keys(cart).map(function (k) { return { name: k, qty: cart[k].qty }; })); renderCart(); }
+    if (n) { _hxCarretUltim = JSON.stringify(hxItemsCarret()); renderCart(); }
   }).catch(function () { /* sense connexió: es queda com està */ });
 }
 window.hxRecuperarCarret = hxRecuperarCarret;
@@ -1594,6 +1625,7 @@ function pressupostClientInfo() {
 }
 
 function descarregarPressupostPDF(senseDesar) {
+  if (window.hxEsperaPdf && window.hxEsperaPdf(function () { descarregarPressupostPDF(senseDesar); })) return; // llibreries de PDF sota demanda (portada.js)
   var items = pressupostItems();
   if (!items.length) { showToast('Afegeix almenys un producte per generar el pressupost.', '⚠️'); return; }
   var info = pressupostClientInfo();
@@ -1933,6 +1965,7 @@ function renderCart() {
 // d'impressió del navegador — triant "Desar com a PDF" el client obté
 // el PDF descarregat, sense dependre de cap llibreria externa.
 function descargarPDFDirecto(filename, htmlDoc, onDone) {
+  if (window.hxEsperaPdf && window.hxEsperaPdf(function () { descargarPDFDirecto(filename, htmlDoc, onDone); })) return; // llibreries de PDF sota demanda (portada.js)
   if (typeof window.jspdf === 'undefined' || typeof window.html2canvas === 'undefined') {
     // Les llibreries encara no han carregat (o han fallat): usem el mètode
     // d'impressió del navegador com a alternativa fiable.
@@ -3055,6 +3088,7 @@ window.fpAddToCart = fpAddToCart;
 // Fitxa de dades de seguretat (FDS) simplificada, generada com a document
 // imprimible — mateix mecanisme que el PDF de comandes (window.print()).
 function fpDescarregarFitxaTecnica() {
+  if (window.hxEsperaPdf && window.hxEsperaPdf(function () { fpDescarregarFitxaTecnica(); })) return; // llibreries de PDF sota demanda (portada.js)
   var name = document.getElementById('fpName').textContent;
   if (window.HXPDF_DOCS && HXPDF.disponible()) return HXPDF_DOCS.fitxaTecnica(name);
   var info = PRODUCT_INFO[name] || {};
@@ -3135,7 +3169,7 @@ window.fpDescarregarFitxaTecnica = fpDescarregarFitxaTecnica;
 // que no fa falta per mostrar la portada. Aquí queden uns substituts amb el mateix nom:
 // el primer clic carrega el fitxer i crida la funció de debò (que substitueix el substitut).
 (function(){
-  var SRC = 'app-2-docs.js?v=20261130a', promesa = null;
+  var SRC = 'app-2-docs.js?v=20261202a', promesa = null;
   var NOMS = ['fpDescarregarFDS', 'hxDescarregarCataleg', 'hxDescarregarCertificats', 'hxDescarregarPlaPortugal'];
   function carregar(){
     if (!promesa) promesa = new Promise(function(ok, ko){

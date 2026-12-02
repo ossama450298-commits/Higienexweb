@@ -664,6 +664,7 @@
     et.textContent = t('etiqueta');
   }
   function etiquetaQR(nom) {
+    if (window.hxEsperaPdf && window.hxEsperaPdf(function () { etiquetaQR(nom); })) return; // llibreries de PDF sota demanda (portada.js)
     if (!window.jspdf || !window.QRCode) return;
     var url = WEB + '?producte=' + encodeURIComponent(nom) + '&doc=fitxa';
     var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a6' });

@@ -5,6 +5,7 @@
  * quan la pàgina ja ha acabat de carregar). Fa servir les funcions globals d'app-1.js i app-2.js. */
 
 function fpDescarregarFDS(name) {
+  if (window.hxEsperaPdf && window.hxEsperaPdf(function () { fpDescarregarFDS(name); })) return; // llibreries de PDF sota demanda (portada.js)
   name = name || (document.getElementById('fpName') ? document.getElementById('fpName').textContent : '');
   if (window.HXPDF_DOCS && HXPDF.disponible()) return HXPDF_DOCS.fds(name);
   var info = CMP_DATA[name] || PRODUCT_INFO[name] || {};
@@ -50,6 +51,7 @@ function fpDescarregarFDS(name) {
 window.fpDescarregarFDS = fpDescarregarFDS;
 
 function hxDescarregarCataleg() {
+  if (window.hxEsperaPdf && window.hxEsperaPdf(function () { hxDescarregarCataleg(); })) return; // llibreries de PDF sota demanda (portada.js)
   if (window.HXPDF_DOCS && HXPDF.disponible()) return HXPDF_DOCS.cataleg();
   if (typeof window.jspdf === 'undefined') { showToast('No s\'ha pogut carregar el generador de PDF.', '⚠️'); return; }
   var jsPDF = window.jspdf.jsPDF;
@@ -107,6 +109,7 @@ function hxDescarregarCataleg() {
 window.hxDescarregarCataleg = hxDescarregarCataleg;
 
 function hxDescarregarCertificats() {
+  if (window.hxEsperaPdf && window.hxEsperaPdf(function () { hxDescarregarCertificats(); })) return; // llibreries de PDF sota demanda (portada.js)
   if (window.HXPDF_DOCS && HXPDF.disponible()) return HXPDF_DOCS.certificacions();
   var certs = [
     {name:'ISO 14001', desc:"Sistema de gesti\u00f3 ambiental certificat per una entitat independent. Vigent des de 2022."},
@@ -185,6 +188,7 @@ function hxDescarregarCertificats() {
 window.hxDescarregarCertificats = hxDescarregarCertificats;
 
 function hxDescarregarPlaPortugal() {
+  if (window.hxEsperaPdf && window.hxEsperaPdf(function () { hxDescarregarPlaPortugal(); })) return; // llibreries de PDF sota demanda (portada.js)
   var timeline = [
     {any:'2025', titol:'Consolidaci\u00f3 nacional', desc:"Refor\u00e7 de la posici\u00f3 al mercat espanyol. Xarxa de distribuci\u00f3 optimitzada. Preparaci\u00f3 del pla Portugal i adaptaci\u00f3 d'etiquetatge."},
     {any:'2026', titol:'Entrada a Portugal', desc:'Estrat\u00e8gia indirecta via distribu\u00efdors locals especialitzats. Inversi\u00f3: 15.000-23.000 \u20ac/any. Sectors objectiu: hosteleria, sanitari i alimentari.'},
