@@ -135,6 +135,10 @@
     carregant: ['Carregant…', 'Cargando…', 'Loading…', 'Chargement…', 'Wird geladen…', 'جارٍ التحميل…'],
     cada: ['Cada {0} setmanes', 'Cada {0} semanas', 'Every {0} weeks', 'Toutes les {0} semaines', 'Alle {0} Wochen', 'كل {0} أسابيع'],
     cadaSetmana: ['Cada setmana', 'Cada semana', 'Every week', 'Chaque semaine', 'Jede Woche', 'كل أسبوع'],
+    documents: ['Documents', 'Documentos', 'Documents', 'Documents', 'Dokumente', 'المستندات'],
+    docsCurt: ['Docs', 'Docs', 'Docs', 'Docs', 'Doku', 'مستندات'],
+    detall: ['Detall', 'Detalle', 'Details', 'Détail', 'Details', 'التفاصيل'],
+    csv: ['Excel', 'Excel', 'Excel', 'Excel', 'Excel', 'Excel'],
     progLink: ['Gestionar', 'Gestionar', 'Manage', 'Gérer', 'Verwalten', 'إدارة'],
   };
   var ESTATS = {
@@ -151,11 +155,13 @@
     comandes: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
     factures: '<path d="M6 2h9l5 5v15l-3-2-3 2-3-2-3 2-2-2z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
     dades: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>',
+    documents: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/><path d="M4 7v14h11"/>',
     ajuda: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 1-1 1.7M12 17h.01"/>',
   };
-  var SECCIONS = ['inici', 'comandes', 'factures', 'dades', 'ajuda'];
+  var SECCIONS = ['inici', 'comandes', 'factures', 'documents', 'dades', 'ajuda'];
+  function X() { return window.hxAreaExtra; } // area-extra.js: resum, detall, documents, incidències i avisos
 
-  var S = { sec: 'inici', comandes: null, factures: null, prog: null, cites: null, filtre: 'totes', cerca: '', fTab: 'pendents', fCerca: '', obert: null, sessions: null };
+  var S = { sec: 'inici', comandes: null, factures: null, prog: null, cites: null, filtre: 'totes', any: '', detall: null, cerca: '', fTab: 'pendents', fCerca: '', obert: null, sessions: null };
 
   function lang() { try { var l = localStorage.getItem('hx_lang') || 'ca'; return LANGS.indexOf(l) >= 0 ? l : 'ca'; } catch (e) { return 'ca'; } }
   function t(k) {
@@ -208,6 +214,10 @@
     a.addEventListener('click', clic);
     a.addEventListener('input', entrada);
     a.addEventListener('submit', enviar);
+    a.addEventListener('change', function (e) {
+      if (e.target.id === 'hxeAny') { S.any = e.target.value; pintar(); return; }
+      if (X()) X().canvi(e);
+    });
     a.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.getElementById('hxaPag')) tancar(); });
     return a;
   }
@@ -215,7 +225,7 @@
     var u = window.HX_PROFILE || window.HX_USER || {};
     var nav = SECCIONS.map(function (k) {
       return '<button type="button" class="hxa-nav' + (S.sec === k ? ' on' : '') + '" data-sec="' + k + '"' + (S.sec === k ? ' aria-current="page"' : '') + '>' +
-        icona(k) + '<span>' + esc(t(k === 'dades' ? 'dadesCurt' : k)) + '</span></button>';
+        icona(k) + '<span>' + esc(t(k === 'dades' ? 'dadesCurt' : k)) + '</span>' + (k === 'documents' ? '<span class="hxa-curt" aria-hidden="true">' + esc(t('docsCurt')) + '</span>' : '') + '<em class="hxa-badge" data-badge="' + k + '" hidden></em></button>';
     }).join('');
     return '<aside class="hxa-side"><div class="hxa-marca">HIGIENE<span>X</span></div>' +
       '<div class="hxa-qui"><b>' + esc(u.name || '') + '</b><small>' + esc(u.company || u.email || '') + '</small></div>' +
@@ -241,12 +251,36 @@
     var act = document.activeElement, id = act && act.id, pos = act && act.selectionStart;
     var plus = document.getElementById('hxPlusArea');
     if (plus && main.contains(plus)) tornarPlus(plus);
-    main.innerHTML = ({ inici: inici, comandes: comandes, factures: factures, dades: dades, ajuda: ajuda }[S.sec])();
+    main.innerHTML = ({ inici: inici, comandes: comandes, factures: factures, documents: documents, dades: dades, ajuda: ajuda }[S.sec])();
+    insignies();
+    url(S.sec);
     if (S.sec === 'comandes') { muntarPlus(); pintarSeguiment(); }
     if (S.sec === 'dades') carregarSessions();
     if (id) { var el = document.getElementById(id); if (el && el !== act) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) { /* no és un camp de text */ } } }
   }
 
+  // Números al menú: comandes en curs i factures per pagar (en vermell si n'hi ha de vençudes)
+  function insignies() {
+    var curs = (S.comandes || []).filter(function (o) { return o.status !== 'Entregada' && o.status !== 'Cancel·lada'; }).length;
+    var p = pendents(), ko = p.some(function (f) { return f.estado === 'vencida'; });
+    [].forEach.call(document.querySelectorAll('#hxArea .hxa-badge'), function (b) {
+      var k = b.getAttribute('data-badge'), n = k === 'comandes' ? curs : k === 'factures' ? p.length : 0;
+      b.hidden = !n;
+      b.textContent = n || '';
+      b.classList.toggle('ko', k === 'factures' && ko);
+      var nav = b.parentNode, base = nav.querySelector('span').textContent;
+      nav.setAttribute('aria-label', n ? base + ' (' + n + ')' : base);
+    });
+  }
+  // L'adreça recorda la secció (?area=factures): si es recarrega la pàgina, l'àrea torna a obrir-se allà
+  function url(sec) {
+    try {
+      var u = new URL(location.href);
+      if (sec) u.searchParams.set('area', sec); else u.searchParams.delete('area');
+      if (u.href !== location.href) history.replaceState(history.state, '', u.href);
+    } catch (e) { /* navegador antic */ }
+  }
+  function documents() { return X() ? X().documents(S.comandes, titol, carregant) : titol(t('documents')); }
   function titol(txt, sub) { return '<header class="hxa-cap"><h1 id="hxaTitol">' + esc(txt) + '</h1>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</header>'; }
   function carregant() { return '<p class="hxa-buit">' + esc(t('carregant')) + '</p>'; }
   function chip(s) { return '<span class="hxa-chip ' + tipusEstat(s) + '">' + esc(estat(s)) + '</span>'; }
@@ -274,6 +308,7 @@
         '<button type="button" class="hxa-btn sec" data-acc="repetir" data-num="' + esc(o.invoiceNum) + '">' + esc(t('repetir')) + '</button></div>';
     }
     h += '</div>';
+    if (X()) h += X().resum(S.comandes);
     // factures pendents
     h += '<div role="group" class="hxa-card" aria-labelledby="hxaC2"><h2 id="hxaC2">' + esc(t('pendents')) + '</h2>';
     if (!S.factures) h += carregant();
@@ -322,6 +357,7 @@
       if (f === 'curs' && (o.status === 'Entregada' || o.status === 'Cancel·lada')) return false;
       if (f === 'ok' && o.status !== 'Entregada') return false;
       if (f === 'ko' && o.status !== 'Cancel·lada') return false;
+      if (S.any && String(new Date(o.date).getFullYear()) !== S.any) return false;
       if (!q) return true;
       return String(o.invoiceNum).toLowerCase().indexOf(q) >= 0 || o.items.some(function (it) { return String(it.name).toLowerCase().indexOf(q) >= 0; });
     });
@@ -335,17 +371,20 @@
     var h = titol(t('comandes'));
     h += '<div class="hxa-eines"><label class="hxa-cerca"><span class="hxa-sr">' + esc(t('cercar')) + '</span>' +
       '<input id="hxaCerca" type="search" placeholder="' + esc(t('cercar')) + '" value="' + esc(S.cerca) + '" autocomplete="off"></label>' +
-      filtres(S.filtre, [['totes', t('totes')], ['curs', t('enCurs')], ['ok', t('entregades')], ['ko', t('cancelades')]], 'data-filtre') + '</div>';
+      filtres(S.filtre, [['totes', t('totes')], ['curs', t('enCurs')], ['ok', t('entregades')], ['ko', t('cancelades')]], 'data-filtre') +
+      (X() ? X().selectorAny(S.comandes, S.any) + (S.comandes && S.comandes.length ? '<button type="button" class="hxa-btn sec hxe-csv" data-acc="csv">⬇ ' + esc(X().t('csv')) + '</button>' : '') : '') + '</div>';
     if (!S.comandes) return h + carregant();
     if (!S.comandes.length) return h + '<div class="hxa-card"><p class="hxa-buit">' + esc(t('capComanda')) + '</p><button type="button" class="hxa-btn" data-acc="botiga-productes">' + esc(t('ferComanda')) + '</button></div>' + plusCaixa();
     var l = filtrades();
     h += '<ul class="hxa-llista">' + (l.length ? l.map(function (o) {
-      var obert = S.obert === o.invoiceNum;
+      var obert = S.obert === o.invoiceNum, det = S.detall === o.invoiceNum && X();
       var items = o.items.map(function (it) { return it.name + ' ×' + it.qty; }).join(', ');
       return '<li class="hxa-fila' + (obert ? ' obert' : '') + '"><div class="hxa-fcap"><div><b class="hxa-num">' + esc(o.invoiceNum) + '</b><small>' + esc(data(o.date)) + (o.site ? ' · 📍 ' + esc(o.site) : '') + '</small></div>' +
         '<div class="hxa-dreta">' + chip(o.status) + '<b>' + esc(eur(o.total)) + '</b></div></div>' +
-        '<p class="hxa-items">' + esc(items) + '</p>' +
+        (det ? '' : '<p class="hxa-items">' + esc(items) + '</p>') +
+        (det ? X().detall(o) : '') +
         '<div class="hxa-acc"><button type="button" class="hxa-btn sec" data-acc="seguir" data-num="' + esc(o.invoiceNum) + '" aria-expanded="' + obert + '">' + esc(t('seguiment')) + '</button>' +
+        (X() ? '<button type="button" class="hxa-btn sec" data-acc="detall" data-num="' + esc(o.invoiceNum) + '" aria-expanded="' + !!det + '">' + esc(t('detall')) + '</button>' : '') +
         '<button type="button" class="hxa-btn sec" data-acc="pdf-comanda" data-num="' + esc(o.invoiceNum) + '">⬇ ' + esc(t('pdf')) + '</button>' +
         '<button type="button" class="hxa-btn sec" data-acc="repetir" data-num="' + esc(o.invoiceNum) + '">' + esc(t('repetir')) + '</button>' +
         '<button type="button" class="hxa-btn sec" data-acc="programar" data-num="' + esc(o.invoiceNum) + '">' + esc(t('programar')) + '</button>' +
@@ -404,6 +443,7 @@
     var h = titol(t('dades'));
     h += '<div role="group" class="hxa-card" aria-labelledby="hxaD1"><div class="hxa-dcap"><h2 id="hxaD1">' + esc(t('facturacio')) + '</h2>' +
       '<button type="button" class="hxa-btn sec" data-acc="editar">✏️ ' + esc(t('editar')) + '</button></div><div id="hxaDl"></div></div>';
+    if (X()) h += X().avisos();
     h += '<div role="group" class="hxa-card" aria-labelledby="hxaD2"><h2 id="hxaD2">' + esc(t('seguretat')) + '</h2>' +
       '<form class="hxa-form" id="hxaClau" novalidate><h3>' + esc(t('canviarClau')) + '</h3>' +
       camp('hxaCA', t('clauActual'), 'current-password') + camp('hxaCN', t('clauNova'), 'new-password') + camp('hxaCR', t('clauRepetir'), 'new-password') +
@@ -450,6 +490,7 @@
     h += '<div role="group" class="hxa-card" aria-labelledby="hxaA1"><h2 id="hxaA1">' + esc(t('contacte')) + '</h2><p class="hxa-meta">' + esc(t('contacteTxt')) + '</p>' +
       '<div class="hxa-acc"><a class="hxa-btn" href="https://wa.me/34631706398" target="_blank" rel="noopener">' + esc(t('whatsapp')) + ' · 631 706 398</a>' +
       '<a class="hxa-btn sec" href="mailto:contacto@higienexvalencia.es">' + esc(t('correu')) + ' · contacto@higienexvalencia.es</a></div></div>';
+    if (X()) h += X().incidencies();
     h += '<div role="group" class="hxa-card" aria-labelledby="hxaA2"><h2 id="hxaA2">' + esc(t('preguntes')) + '</h2>' + [1, 2, 3, 4].map(function (i) {
       return '<details class="hxa-faq"><summary>' + esc(t('q' + i)) + '</summary><p>' + esc(t('a' + i)) + '</p></details>';
     }).join('') + '</div>';
@@ -555,6 +596,9 @@
   }
   function accio(a, num) {
     if (a && a.indexOf('fav-') === 0) { if (window.hxFavorits) window.hxFavorits.accio(a, num); return; }
+    if (a && a.indexOf('x-') === 0) { if (X()) X().accio(a, num); return; }
+    if (a === 'detall') { S.detall = S.detall === num ? null : num; pintar(); return; }
+    if (a === 'csv') { if (X()) X().csv(filtrades(), estat); return; }
     var o = num && comanda(num);
     if (a === 'botiga') { tancar(); return; }
     if (a === 'sortir') { tancar(); if (typeof window.logout === 'function') window.logout(); return; }
@@ -683,12 +727,18 @@
     a.innerHTML = '';
     if (window.hxMonicaArea) window.hxMonicaArea.tancar();
     document.documentElement.classList.remove('hxa-oberta');
+    url(null);
     if (tornarFocus && tornarFocus.focus) try { tornarFocus.focus(); } catch (e) { /* element ja no hi és */ }
   }
-  function ir(sec) { if (SECCIONS.indexOf(sec) >= 0) { S.sec = sec; pintar(); var m = document.getElementById('hxaMain'); if (m) m.scrollTop = 0; } }
+  function ir(sec, mantenir) {
+    if (SECCIONS.indexOf(sec) < 0) return;
+    var m = document.getElementById('hxaMain'), y = m ? m.scrollTop : 0;
+    S.sec = sec; pintar();
+    m = document.getElementById('hxaMain'); if (m) m.scrollTop = mantenir ? y : 0;
+  }
   function oberta() { var a = document.getElementById('hxArea'); return !!(a && !a.hidden); }
   function dadesArea() { return { comandes: S.comandes, factures: S.factures, prog: S.prog, cites: S.cites }; }
-  window.hxArea = { obrir: obrir, tancar: tancar, ir: ir, oberta: oberta, accio: accio, dades: dadesArea, estat: estat, repintar: function () { if (oberta() && S.sec === 'inici') pintar(); }, refrescar: function () { if (document.getElementById('hxArea') && !document.getElementById('hxArea').hidden) carregar(); } };
+  window.hxArea = { obrir: obrir, tancar: tancar, ir: ir, oberta: oberta, seccio: function () { return S.sec; }, accio: accio, dades: dadesArea, estat: estat, repintar: function () { if (oberta() && S.sec === 'inici') pintar(); }, refrescar: function () { if (document.getElementById('hxArea') && !document.getElementById('hxArea').hidden) carregar(); } };
 
   /* ---------- enllaços amb la resta de la web ---------- */
   function iniciar() {
@@ -712,7 +762,7 @@
     }
     var lo = window.logout;
     if (typeof lo === 'function' && !lo._hxa) {
-      var w3 = function () { tancar(); S.comandes = S.factures = S.prog = S.cites = null; S.sessions = null; S.obert = null; return lo.apply(this, arguments); };
+      var w3 = function () { tancar(); S.comandes = S.factures = S.prog = S.cites = null; S.sessions = null; S.obert = S.detall = null; S.any = ''; if (X()) X().oblidar(); return lo.apply(this, arguments); };
       w3._hxa = true; window.logout = w3;
     }
     var al = window.hxApplyLang;
