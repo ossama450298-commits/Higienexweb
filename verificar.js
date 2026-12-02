@@ -70,7 +70,8 @@
 
   // Després de registrar-se: avís curt de l'enllaç enviat
   window.hxAvisVerificar = function () {
-    if (pendent()) setTimeout(function () { toast(t('enviat', window.HX_PROFILE.email), '✉️'); }, 4200);
+    // després de la benvinguda; si mentrestant ha tancat la sessió, ja no es mostra
+    if (pendent()) setTimeout(function () { if (pendent()) toast(t('enviat', window.HX_PROFILE.email), '✉️'); }, 4200);
   };
 
   function enganxar() {
