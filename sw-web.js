@@ -8,7 +8,7 @@
 // la xarxa primer; només si no hi ha connexió es fa servir la
 // còpia guardada, perquè l'app segueixi obrint-se offline.
 
-const CACHE_NAME = 'higienex-web-v27'; // ← versió pujada expressament per
+const CACHE_NAME = 'higienex-web-v28'; // ← versió pujada expressament per
                                        //   forçar que qui ja tenia l'app
                                        //   instal·lada descarti la caché vella
 const PRECACHE_URLS = [
@@ -39,6 +39,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return; // no interferir amb POST (formularis, xat, EmailJS...)
+  // Els vídeos van directes a la xarxa: el navegador els demana a trossos (Range)
+  // i aquestes respostes parcials no es poden guardar a la caché.
+  if (/\.(mp4|webm)$/i.test(new URL(req.url).pathname)) return;
 
   // Xarxa primer per a TOT (HTML, JS, JSON, icones): si hi ha connexió,
   // sempre es veu la versió publicada més recent. Si falla (sense
