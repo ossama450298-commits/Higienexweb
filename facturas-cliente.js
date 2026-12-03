@@ -78,7 +78,7 @@
     files.push([T('Base imposable'), e(f.base)]);
     files.push([T('IVA ({0} %)', 21), e(f.cuota)]);
     k.totals(files, T('Total'), e(f.total));
-    k.tancar(hxNomPdf('factura', f.num), T('Pagament per transferència a CaixaBank · ES21 2100 4455 6612 3456 7890 · Indica el número de factura.'));
+    return k.tancar(hxNomPdf('factura', f.num), T('Pagament per transferència a CaixaBank · ES21 2100 4455 6612 3456 7890 · Indica el número de factura.'));
   }
 
   document.addEventListener('click', function (ev) {

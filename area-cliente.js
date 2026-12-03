@@ -160,6 +160,7 @@
   };
   var SECCIONS = ['inici', 'comandes', 'factures', 'documents', 'dades', 'ajuda'];
   function X() { return window.hxAreaExtra; } // area-extra.js: resum, detall, documents, incidències i avisos
+  function XP() { return window.hxAreaPlus; } // area-plus.js: pressupostos, equip, aprovacions, campana, ZIP i valoracions
 
   var S = { sec: 'inici', comandes: null, factures: null, prog: null, cites: null, filtre: 'totes', any: '', detall: null, cerca: '', fTab: 'pendents', fCerca: '', obert: null, sessions: null };
 
@@ -198,6 +199,7 @@
     api('/mis-facturas').then(function (d) { S.factures = d.facturas || []; pintar(); }).catch(function () { S.factures = S.factures || []; pintar(); });
     api('/recurring').then(function (d) { S.prog = d.recurring || []; pintar(); }).catch(function () { S.prog = S.prog || []; pintar(); });
     api('/cuenta/citas').then(function (d) { S.cites = d.citas || []; pintar(); }).catch(function () { S.cites = S.cites || []; pintar(); });
+    if (XP()) XP().carregar();
   }
 
   /* ---------- estructura ---------- */
@@ -216,6 +218,7 @@
     a.addEventListener('submit', enviar);
     a.addEventListener('change', function (e) {
       if (e.target.id === 'hxeAny') { S.any = e.target.value; pintar(); return; }
+      if (XP() && XP().canvi(e)) return;
       if (X()) X().canvi(e);
     });
     a.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.getElementById('hxaPag')) tancar(); });
@@ -228,11 +231,11 @@
         icona(k) + '<span>' + esc(t(k === 'dades' ? 'dadesCurt' : k)) + '</span>' + (k === 'documents' ? '<span class="hxa-curt" aria-hidden="true">' + esc(t('docsCurt')) + '</span>' : '') + '<em class="hxa-badge" data-badge="' + k + '" hidden></em></button>';
     }).join('');
     return '<aside class="hxa-side"><div class="hxa-marca">HIGIENE<span>X</span></div>' +
-      '<div class="hxa-qui"><b>' + esc(u.name || '') + '</b><small>' + esc(u.company || u.email || '') + '</small></div>' +
+      '<div class="hxa-qui"><div><b>' + esc(u.name || '') + '</b><small>' + esc(u.company || u.email || '') + '</small></div>' + (XP() ? XP().campana() : '') + '</div>' +
       '<nav class="hxa-menu" aria-label="' + esc(t('area')) + '">' + nav + '</nav>' +
       '<div class="hxa-peu"><button type="button" class="hxa-link" data-acc="botiga">← ' + esc(t('botiga')) + '</button>' +
       '<button type="button" class="hxa-link hxa-surt" data-acc="sortir">' + esc(t('sortir')) + '</button></div></aside>' +
-      '<div class="hxa-top"><div class="hxa-marca">HIGIENE<span>X</span></div><button type="button" class="hxa-x" data-acc="botiga" aria-label="' + esc(t('tancar')) + '">✕</button></div>' +
+      '<div class="hxa-top"><div class="hxa-marca">HIGIENE<span>X</span></div>' + (XP() ? XP().campana() : '') + '<button type="button" class="hxa-x" data-acc="botiga" aria-label="' + esc(t('tancar')) + '">✕</button></div>' +
       '<main class="hxa-main" id="hxaMain" tabindex="-1"></main>' +
       '<nav class="hxa-baix" aria-label="' + esc(t('area')) + '">' + nav + '</nav>';
   }
@@ -251,8 +254,9 @@
     var act = document.activeElement, id = act && act.id, pos = act && act.selectionStart;
     var plus = document.getElementById('hxPlusArea');
     if (plus && main.contains(plus)) tornarPlus(plus);
-    main.innerHTML = ({ inici: inici, comandes: comandes, factures: factures, documents: documents, dades: dades, ajuda: ajuda }[S.sec])();
+    main.innerHTML = (XP() ? XP().panell() : '') + ({ inici: inici, comandes: comandes, factures: factures, documents: documents, dades: dades, ajuda: ajuda }[S.sec])();
     insignies();
+    if (XP()) XP().pintarCampana();
     url(S.sec);
     if (S.sec === 'comandes') { muntarPlus(); pintarSeguiment(); }
     if (S.sec === 'dades') carregarSessions();
@@ -295,6 +299,7 @@
   function inici() {
     var u = window.HX_PROFILE || window.HX_USER || {};
     var h = titol(t('hola', String(u.name || '').split(' ')[0]), t('resum'));
+    if (XP()) h += XP().avisInici(S.comandes);
     h += '<div class="hxa-grid">';
     // última comanda
     var o = S.comandes && S.comandes[0];
@@ -373,8 +378,9 @@
       '<input id="hxaCerca" type="search" placeholder="' + esc(t('cercar')) + '" value="' + esc(S.cerca) + '" autocomplete="off"></label>' +
       filtres(S.filtre, [['totes', t('totes')], ['curs', t('enCurs')], ['ok', t('entregades')], ['ko', t('cancelades')]], 'data-filtre') +
       (X() ? X().selectorAny(S.comandes, S.any) + (S.comandes && S.comandes.length ? '<button type="button" class="hxa-btn sec hxe-csv" data-acc="csv">⬇ ' + esc(X().t('csv')) + '</button>' : '') : '') + '</div>';
+    if (XP()) h += XP().aprovacions();
     if (!S.comandes) return h + carregant();
-    if (!S.comandes.length) return h + '<div class="hxa-card"><p class="hxa-buit">' + esc(t('capComanda')) + '</p><button type="button" class="hxa-btn" data-acc="botiga-productes">' + esc(t('ferComanda')) + '</button></div>' + plusCaixa();
+    if (!S.comandes.length) return h + '<div class="hxa-card"><p class="hxa-buit">' + esc(t('capComanda')) + '</p><button type="button" class="hxa-btn" data-acc="botiga-productes">' + esc(t('ferComanda')) + '</button></div>' + (XP() ? XP().pressupostos() : '') + plusCaixa();
     var l = filtrades();
     h += '<ul class="hxa-llista">' + (l.length ? l.map(function (o) {
       var obert = S.obert === o.invoiceNum, det = S.detall === o.invoiceNum && X();
@@ -389,9 +395,10 @@
         '<button type="button" class="hxa-btn sec" data-acc="repetir" data-num="' + esc(o.invoiceNum) + '">' + esc(t('repetir')) + '</button>' +
         '<button type="button" class="hxa-btn sec" data-acc="programar" data-num="' + esc(o.invoiceNum) + '">' + esc(t('programar')) + '</button>' +
         '<button type="button" class="hxa-btn sec hxa-inc" data-acc="incidencia" data-num="' + esc(o.invoiceNum) + '">' + esc(t('incidencia')) + '</button></div>' +
+        (XP() ? XP().valoracio(o) : '') +
         (obert ? '<div class="hxa-seg" id="hxaSeg"></div>' : '') + '</li>';
     }).join('') : '<li class="hxa-buit">' + esc(t('capResultat')) + '</li>') + '</ul>';
-    return h + plusCaixa();
+    return h + (XP() ? XP().pressupostos() : '') + plusCaixa();
   }
   function plusCaixa() { return '<div role="group" class="hxa-card hxa-plus" aria-labelledby="hxaPl"><h2 id="hxaPl">' + esc(t('altres')) + '</h2><div id="hxaPlusLloc"></div></div>'; }
   // El bloc de reposició / programades / seus (hx-plus.js) es mou aquí mentre l'àrea és oberta
@@ -419,6 +426,7 @@
     var p = pendents(), pg = S.factures.filter(function (f) { return f.estado === 'pagada'; });
     var tot = p.reduce(function (s, f) { return s + (+f.total || 0); }, 0);
     if (p.length) h += '<div class="hxa-total"><span>' + esc(t('totalPendent')) + '</span><b>' + esc(eur(tot)) + '</b></div>';
+    if (XP()) h += XP().zip(S.factures);
     h += '<div class="hxa-eines"><label class="hxa-cerca"><span class="hxa-sr">' + esc(t('cercar')) + '</span>' +
       '<input id="hxaFCerca" type="search" placeholder="' + esc(t('cercar')) + '" value="' + esc(S.fCerca) + '" autocomplete="off"></label>' +
       filtres(S.fTab, [['pendents', t('perPagar'), p.length], ['pagades', t('pagades'), pg.length]], 'data-ftab') + '</div>';
@@ -433,7 +441,7 @@
       return '<li class="hxa-fila"><div class="hxa-fcap"><div><b class="hxa-num">' + esc(f.num) + '</b><small>' + esc(data(f.fecha)) +
         (f.venc && f.estado !== 'pagada' ? ' · ' + esc(t('venc', data(f.venc))) : '') + '</small></div>' +
         '<div class="hxa-dreta"><span class="hxa-chip ' + e + '">' + esc(txt) + '</span><b>' + esc(eur(f.total)) + '</b></div></div>' +
-        '<div class="hxa-acc">' + (f.estado !== 'pagada' ? '<button type="button" class="hxa-btn" data-acc="pagar" data-num="' + esc(f.num) + '">' + esc(t('pagar')) + '</button>' : '') +
+        '<div class="hxa-acc">' + (f.estado !== 'pagada' && (!XP() || XP().pot('pagar')) ? '<button type="button" class="hxa-btn" data-acc="pagar" data-num="' + esc(f.num) + '">' + esc(t('pagar')) + '</button>' : '') +
         '<button type="button" class="hxa-btn sec" data-acc="pdf-factura" data-num="' + esc(f.num) + '">⬇ ' + esc(t('pdf')) + '</button></div></li>';
     }).join('') + '</ul>';
   }
@@ -443,6 +451,7 @@
     var h = titol(t('dades'));
     h += '<div role="group" class="hxa-card" aria-labelledby="hxaD1"><div class="hxa-dcap"><h2 id="hxaD1">' + esc(t('facturacio')) + '</h2>' +
       '<button type="button" class="hxa-btn sec" data-acc="editar">✏️ ' + esc(t('editar')) + '</button></div><div id="hxaDl"></div></div>';
+    if (XP()) h += XP().equip();
     if (X()) h += X().avisos();
     h += '<div role="group" class="hxa-card" aria-labelledby="hxaD2"><h2 id="hxaD2">' + esc(t('seguretat')) + '</h2>' +
       '<form class="hxa-form" id="hxaClau" novalidate><h3>' + esc(t('canviarClau')) + '</h3>' +
@@ -597,6 +606,7 @@
   function accio(a, num) {
     if (a && a.indexOf('fav-') === 0) { if (window.hxFavorits) window.hxFavorits.accio(a, num); return; }
     if (a && a.indexOf('x-') === 0) { if (X()) X().accio(a, num); return; }
+    if (a && a.indexOf('p-') === 0) { if (XP()) XP().accio(a, num); return; }
     if (a === 'detall') { S.detall = S.detall === num ? null : num; pintar(); return; }
     if (a === 'csv') { if (X()) X().csv(filtrades(), estat); return; }
     var o = num && comanda(num);
@@ -655,6 +665,7 @@
     if (e.target.id === 'hxaFCerca') { S.fCerca = e.target.value; pintar(); }
   }
   function enviar(e) {
+    if (XP() && XP().enviar(e)) return;
     if (e.target.id === 'hxaEsborrar') { esborrarCompte(e); return; }
     if (e.target.id !== 'hxaClau') return;
     e.preventDefault();
@@ -762,7 +773,7 @@
     }
     var lo = window.logout;
     if (typeof lo === 'function' && !lo._hxa) {
-      var w3 = function () { tancar(); S.comandes = S.factures = S.prog = S.cites = null; S.sessions = null; S.obert = S.detall = null; S.any = ''; if (X()) X().oblidar(); return lo.apply(this, arguments); };
+      var w3 = function () { tancar(); S.comandes = S.factures = S.prog = S.cites = null; S.sessions = null; S.obert = S.detall = null; S.any = ''; if (X()) X().oblidar(); if (XP()) XP().oblidar(); return lo.apply(this, arguments); };
       w3._hxa = true; window.logout = w3;
     }
     var al = window.hxApplyLang;

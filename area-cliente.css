@@ -344,3 +344,63 @@ html.hxm-oberta #hxMoniBtn { display: none; }
   .hxa-baix .hxa-nav[data-sec="documents"] span:not(.hxa-curt) { display: none; }
   .hxa-baix .hxa-nav[data-sec="documents"] .hxa-curt { display: block; }
 }
+
+/* Segona tanda (area-plus.js): campana, pressupostos, aprovacions, valoracions, equip i ZIP */
+.hxa-qui { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.hxa-qui > div { min-width: 0; }
+.hxp-campana { position: relative; flex: none; width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08); color: #fff; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.hxp-campana:hover { background: rgba(255, 255, 255, 0.16); }
+.hxp-campana svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hxp-campana em { position: absolute; top: -6px; inset-inline-end: -6px; min-width: 19px; height: 19px; padding: 0 5px; box-sizing: border-box; border-radius: 99px;
+  background: var(--a-gold); color: var(--a-ink); font-style: normal; font-size: 0.7rem; font-weight: 800; line-height: 19px; text-align: center; }
+.hxp-campana em[hidden] { display: none; }
+.hxa-top .hxp-campana { margin-inline-start: auto; margin-inline-end: 10px; }
+.hxp-nov { background: #fff; border: 1px solid var(--a-line); border-inline-start: 4px solid var(--a-gold); border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; }
+.hxp-nov h2 { font-size: 1rem; }
+.hxp-nov ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.hxp-novbtn { display: flex; gap: 10px; align-items: center; width: 100%; background: none; border: 0; border-top: 1px solid var(--a-line); padding: 10px 2px;
+  text-align: start; cursor: pointer; color: var(--a-text); font-size: 0.92rem; min-height: 44px; }
+.hxp-novbtn:hover { color: var(--a-navy); background: var(--a-paper); }
+.hxp-avisos { display: grid; gap: 12px; margin-bottom: 16px; }
+.hxp-avisos .hxa-card { border-inline-start: 4px solid var(--a-gold); }
+.hxp-avisos h2 { font-size: 1rem; }
+.hxp-iva { display: block; font-size: 0.72rem; color: var(--a-muted); font-weight: 400; }
+.hxp-conf { margin: 10px 0 0; font-weight: 600; color: var(--a-ink); }
+.hxp-pres, .hxp-aprov { margin-top: 18px; }
+.hxp-aprov { margin-top: 0; margin-bottom: 18px; border-inline-start: 4px solid var(--a-gold); }
+.hxp-valbtn { margin-top: 10px; }
+.hxp-valfeta { margin: 10px 0 0; font-size: 0.9rem; color: var(--a-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hxp-valfeta q { color: var(--a-text); }
+#hxArea .hxp-valfeta .hxa-link { color: var(--a-navy); text-decoration: underline; padding: 4px 6px; }
+.hxp-est { color: #B07800; letter-spacing: 1px; font-size: 1.05rem; }
+.hxp-est i { color: #B9C4CD; font-style: normal; }
+.hxp-valf { margin-top: 12px; padding: 12px 14px; background: var(--a-paper); border-radius: 10px; display: flex; flex-direction: column; }
+.hxp-valf fieldset { border: 0; margin: 0; padding: 0; }
+.hxp-valf legend { font-weight: 700; font-size: 0.92rem; color: var(--a-ink); padding: 0; }
+.hxp-valf > label { font-size: 0.85rem; font-weight: 600; margin: 10px 0 4px; }
+.hxp-estrelles { display: flex; gap: 2px; margin-top: 4px; }
+.hxp-estrelles label { position: relative; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; font-size: 1.8rem; color: #B07800; }
+.hxp-estrelles input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.hxp-estrelles input:focus-visible + span { outline: 3px solid var(--a-gold); outline-offset: 2px; border-radius: 6px; }
+#hxArea .hxp-valf textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--a-line); border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 1rem; resize: vertical; background: #fff; color: var(--a-text); }
+.hxp-membres { list-style: none; margin: 10px 0 4px; padding: 0; }
+.hxp-membres li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--a-line); }
+.hxp-membres li > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.hxp-membres b { overflow-wrap: anywhere; }
+.hxp-membres small { color: var(--a-muted); overflow-wrap: anywhere; }
+.hxp-mrol { display: flex; gap: 8px; align-items: center; }
+#hxArea .hxp-equip select, #hxArea .hxp-zip select { min-height: 42px; border: 1px solid var(--a-line); border-radius: 8px; padding: 6px 10px; background: #fff; color: var(--a-text); font: inherit; }
+.hxp-convidar, .hxp-limit { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 10px; max-width: none; margin-top: 14px; }
+.hxp-convidar > div, .hxp-limit > div { display: flex; flex-direction: column; flex: 1 1 200px; min-width: 0; }
+.hxp-limit > div { flex: 0 1 220px; }
+.hxp-convidar .hxa-btn, .hxp-limit .hxa-btn { align-self: flex-end; margin-top: 0; min-height: 42px; }
+.hxp-convidar .hxa-err, .hxp-limit .hxa-meta { flex-basis: 100%; margin: 0; }
+#hxArea .hxp-equip input { width: 100%; box-sizing: border-box; min-height: 42px; padding: 8px 12px; border: 1px solid var(--a-line); border-radius: 8px; font-size: 1rem; background: #fff; color: var(--a-text); }
+.hxp-zip { margin-bottom: 18px; }
+.hxp-zip .hxa-acc { align-items: center; }
+@media (max-width: 760px) {
+  .hxp-mrol { width: 100%; }
+  .hxp-mrol select { flex: 1; }
+  .hxp-limit > div { flex: 1 1 100%; }
+}

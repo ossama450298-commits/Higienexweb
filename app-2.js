@@ -1801,6 +1801,12 @@ function descarregarPressupostPDF(senseDesar) {
   }
   if (senseDesar) return { doc: doc, num: num, validesa: dd(validesa), total: total };
   doc.save(hxNomPdf('pressupost', num));
+  // Amb sessió iniciada, el pressupost queda a l'àrea de clients (Comandes → Pressupostos), des d'on es pot acceptar
+  if (hxApiToken() && window.HX_USER) {
+    hxApi('/cuenta/presupuestos', { method: 'POST', body: { num: num, total: Math.round(total * 100) / 100,
+      items: items.map(function (i) { return { name: i.name, qty: i.qty, total: Math.round(i.total * 100) / 100 }; }) } })
+      .catch(function (e) { console.warn('No s\'ha pogut desar el pressupost a l\'àrea:', e); });
+  }
 }
 window.descarregarPressupostPDF = descarregarPressupostPDF;
 
@@ -2312,8 +2318,14 @@ function saveOrderToHistory(inv, items) {
   window.HX_ORDER_SAVED = hxApi('/orders', { method: 'POST', body: { invoiceNum: inv.invoiceNum, total: inv.total, email: email, site: window.HX_SEDE_SEL || '',
     codigo: inv.codi || '',
     items: (items || []).map(function(it){ return { name: it.name, qty: it.qty, total: it.total }; }) } })
-    .then(function(){ if (ambCompte) { HX_SERVER_ORDERS = null; renderOrderHistory(); } return email; })
+    .then(function(d){
+      // Compte d'equip: si supera el límit, la comanda espera l'aprovació del titular (area-plus.js)
+      if (d && d.aprobacion && window.hxAreaPlus) showToast(window.hxAreaPlus.missatge('esperaTitular').replace('{0}', inv.invoiceNum), '⏳');
+      if (ambCompte) { HX_SERVER_ORDERS = null; renderOrderHistory(); }
+      return d && d.aprobacion ? null : email;
+    })
     .catch(function(e){
+      if (e && e.status === 403) { showToast(window.hxAreaPlus ? window.hxAreaPlus.missatge('senseCompres') : 'Sense permís per fer comandes.', '⚠️'); return null; }
       console.warn('No s\'ha pogut desar la comanda al servidor:', e);
       // Sense connexió: es guarda al navegador i es pujarà en el pròxim inici de sessió.
       if (ambCompte && list0) { try { var l = JSON.parse(localStorage.getItem(ordersKey()) || '[]'); l.unshift(list0); localStorage.setItem(ordersKey(), JSON.stringify(l.slice(0, 30))); } catch(x) {} }
