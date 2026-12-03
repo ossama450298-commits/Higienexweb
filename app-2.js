@@ -828,6 +828,7 @@ async function loginWithEmail() {
   } catch(e) {
     showLoginError(e.status === 401 ? 'Nom o contrasenya incorrectes.'
       : e.status === 429 ? 'Massa intents fallits. Espera 15 minuts o recupera la contrasenya.'
+      : e.status === 403 ? 'Aquest compte està bloquejat. Contacta amb HIGIENEX.'
       : 'No s\'ha pogut connectar amb el servidor. Torna-ho a provar.');
     return;
   }
