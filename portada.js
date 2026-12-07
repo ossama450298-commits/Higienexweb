@@ -178,8 +178,8 @@
       '<div class="hxh-wrap">' +
       // Vídeo de presentació (només es descarrega quan es prem «play»)
       '<section class="hxh-block hxh-video" aria-labelledby="hxhVid"><div class="hxh-head"><h2 id="hxhVid" data-hxm="vidT"></h2><p data-hxm="vidP"></p></div>' +
-      '<div class="hxh-video-box" style="max-width:1000px;margin:0 auto"><video controls playsinline preload="none" poster="video/higienex-promo-poster.webp" width="1920" height="1080" style="display:block;width:100%;height:auto" data-hxm-aria="vidAria">' +
-      '<source src="video/higienex-promo.mp4" type="video/mp4"></video></div></section>' +
+      '<div class="hxh-video-box" style="max-width:1000px;margin:0 auto"><video controls playsinline preload="none" poster="video/higienex-promo-3d-poster.webp" width="1920" height="1080" style="display:block;width:100%;height:auto" data-hxm-aria="vidAria">' +
+      '<source src="video/higienex-promo-3d.mp4" type="video/mp4"></video></div></section>' +
       '<section class="hxh-block" aria-labelledby="hxhDest"><div class="hxh-head"><h2 id="hxhDest" data-hxm="destT"></h2><p data-hxm="destP"></p></div>' +
       '<div class="hxh-prods">' + cards + '</div>' +
       '<p class="hxh-more"><button type="button" class="hxh-btn hxh-btn-line" data-nav="productes" data-hxm="totCataleg"></button></p></section>' +
