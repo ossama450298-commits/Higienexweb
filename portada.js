@@ -22,8 +22,8 @@
     fet2: ['19 patents pròpies', '19 patentes propias', '19 own patents', '19 brevets propres', '19 eigene Patente', '19 براءة اختراع خاصة'],
     fet3: ['Entrega en 24–72\u00a0h', 'Entrega en 24–72\u00a0h', 'Delivery in 24–72\u00a0h', 'Livraison en 24–72\u00a0h', 'Lieferung in 24–72\u00a0Std.', 'التوصيل خلال 24–72 ساعة'],
     x3cap: ['Una garrafa HIGIENEX rendeix com tres de convencionals', 'Una garrafa HIGIENEX rinde como tres convencionales', 'One HIGIENEX container goes as far as three standard ones', 'Un bidon HIGIENEX équivaut à trois bidons classiques', 'Ein HIGIENEX-Kanister ersetzt drei herkömmliche', 'عبوة واحدة من HIGIENEX تعادل ثلاث عبوات تقليدية'],
-    vidT: ['HIGIENEX en un minut', 'HIGIENEX en un minuto', 'HIGIENEX in one minute', 'HIGIENEX en une minute', 'HIGIENEX in einer Minute', 'HIGIENEX في دقيقة'],
-    vidP: ['Qui som, per a qui fabriquem i com treballem (vídeo en castellà, amb subtítols).', 'Quiénes somos, para quién fabricamos y cómo trabajamos.', 'Who we are, who we make products for and how we work (video in Spanish, with subtitles).', 'Qui nous sommes, pour qui nous fabriquons et comment nous travaillons (vidéo en espagnol, sous-titrée).', 'Wer wir sind, für wen wir herstellen und wie wir arbeiten (Video auf Spanisch, mit Untertiteln).', 'من نحن ولمن نصنع وكيف نعمل (فيديو باللغة الإسبانية مع ترجمة مكتوبة).'],
+    vidT: ['HIGIENEX per dins', 'HIGIENEX por dentro', 'Inside HIGIENEX', 'HIGIENEX de l\'intérieur', 'HIGIENEX von innen', 'HIGIENEX من الداخل'],
+    vidP: ['El nostre laboratori, la planta, el magatzem i l\'equip que hi ha darrere de cada producte (vídeo en castellà, amb subtítols).', 'Nuestro laboratorio, la planta, el almacén y el equipo que hay detrás de cada producto.', 'Our lab, production plant, warehouse and the team behind every product (video in Spanish, with subtitles).', 'Notre laboratoire, l\'usine, l\'entrepôt et l\'équipe derrière chaque produit (vidéo en espagnol, sous-titrée).', 'Unser Labor, die Produktion, das Lager und das Team hinter jedem Produkt (Video auf Spanisch, mit Untertiteln).', 'مختبرنا ومصنعنا ومستودعنا والفريق الذي يقف وراء كل منتج (فيديو باللغة الإسبانية مع ترجمة مكتوبة).'],
     vidAria: ['Vídeo de presentació d’HIGIENEX', 'Vídeo de presentación de HIGIENEX', 'HIGIENEX presentation video', 'Vidéo de présentation d’HIGIENEX', 'Vorstellungsvideo von HIGIENEX', 'فيديو تعريفي بـ HIGIENEX'],
     destT: ['Els més demanats', 'Los más pedidos', 'Best sellers', 'Les plus demandés', 'Am häufigsten bestellt', 'الأكثر طلبًا'],
     destP: ['Preu per garrafa de 5 L, sense IVA.', 'Precio por garrafa de 5 L, sin IVA.', 'Price per 5 L container, excl. VAT.', 'Prix par bidon de 5 L, HT.', 'Preis pro 5-L-Kanister, zzgl. MwSt.', 'السعر لعبوة 5 لترات دون ضريبة القيمة المضافة.'],
@@ -178,8 +178,8 @@
       '<div class="hxh-wrap">' +
       // Vídeo de presentació (només es descarrega quan es prem «play»)
       '<section class="hxh-block hxh-video" aria-labelledby="hxhVid"><div class="hxh-head"><h2 id="hxhVid" data-hxm="vidT"></h2><p data-hxm="vidP"></p></div>' +
-      '<div class="hxh-video-box" style="max-width:1000px;margin:0 auto"><video controls playsinline preload="none" poster="video/higienex-promo-3d-poster.webp" width="1920" height="1080" style="display:block;width:100%;height:auto" data-hxm-aria="vidAria">' +
-      '<source src="video/higienex-promo-3d.mp4" type="video/mp4"></video></div></section>' +
+      '<div class="hxh-video-box" style="max-width:1000px;margin:0 auto"><video controls playsinline preload="none" poster="video/higienex-por-dentro-poster.webp" width="1920" height="1080" style="display:block;width:100%;height:auto" data-hxm-aria="vidAria">' +
+      '<source src="video/higienex-por-dentro.mp4" type="video/mp4"></video></div></section>' +
       '<section class="hxh-block" aria-labelledby="hxhDest"><div class="hxh-head"><h2 id="hxhDest" data-hxm="destT"></h2><p data-hxm="destP"></p></div>' +
       '<div class="hxh-prods">' + cards + '</div>' +
       '<p class="hxh-more"><button type="button" class="hxh-btn hxh-btn-line" data-nav="productes" data-hxm="totCataleg"></button></p></section>' +
