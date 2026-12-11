@@ -3274,7 +3274,7 @@ function hxProcessBulkUpload(input) {
   var file = input.files && input.files[0];
   var resultBox = document.getElementById('bulkUploadResult');
   if (!file) return;
-  if (!window.XLSX) { showToast('Encara es carrega el mòdul d\'Excel, torna-ho a provar en un segon.', '⚠️'); return; }
+  if (!window.XLSX || !window.XLSX.read) { showToast('Encara es carrega el mòdul d\'Excel, torna-ho a provar en un segon.', '⚠️'); return; }
   var reader = new FileReader();
   reader.onload = function(e) {
     try {

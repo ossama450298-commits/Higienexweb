@@ -178,8 +178,8 @@
       '<div class="hxh-wrap">' +
       // Vídeo de presentació (només es descarrega quan es prem «play»)
       '<section class="hxh-block hxh-video" aria-labelledby="hxhVid"><div class="hxh-head"><h2 id="hxhVid" data-hxm="vidT"></h2><p data-hxm="vidP"></p></div>' +
-      '<div class="hxh-video-box" style="max-width:1000px;margin:0 auto"><video controls playsinline preload="none" poster="video/higienex-por-dentro-poster.webp" width="1920" height="1080" style="display:block;width:100%;height:auto" data-hxm-aria="vidAria">' +
-      '<source src="video/higienex-por-dentro.mp4" type="video/mp4"></video></div></section>' +
+      '<div class="hxh-video-box" style="max-width:1000px;margin:0 auto"><video controls playsinline preload="none" poster="video/higienex-por-dentro-poster.webp" width="1280" height="720" style="display:block;width:100%;height:auto" data-hxm-aria="vidAria">' +
+      '<source src="video/higienex-por-dentro-720p.mp4" type="video/mp4"></video></div></section>' +
       '<section class="hxh-block" aria-labelledby="hxhDest"><div class="hxh-head"><h2 id="hxhDest" data-hxm="destT"></h2><p data-hxm="destP"></p></div>' +
       '<div class="hxh-prods">' + cards + '</div>' +
       '<p class="hxh-more"><button type="button" class="hxh-btn hxh-btn-line" data-nav="productes" data-hxm="totCataleg"></button></p></section>' +
@@ -494,20 +494,23 @@
     return true;
   };
 
-  // Excel (880 KB): es descarrega només quan algú exporta o puja un fitxer d'Excel.
-  var xlsxPromesa = null;
-  function ambExcel() {
-    if (window.XLSX) return Promise.resolve();
-    if (!xlsxPromesa) xlsxPromesa = carregar('vendor/xlsx.full.min.js').catch(function (e) { xlsxPromesa = null; throw e; });
-    return xlsxPromesa;
+  // Excel: per exportar n'hi ha prou amb xlsx-mini (8 KB); la llibreria completa (880 KB)
+  // només es descarrega per llegir un fitxer d'Excel (càrrega massiva de comandes).
+  var xlsxPromesa = { mini: null, completa: null };
+  function ambExcel(completa) {
+    var clau = completa ? 'completa' : 'mini';
+    if (window.XLSX && (!completa || !window.XLSX._mini)) return Promise.resolve();
+    if (!xlsxPromesa[clau]) xlsxPromesa[clau] = carregar(completa ? 'vendor/xlsx.full.min.js' : 'vendor/xlsx-mini.js').catch(function (e) { xlsxPromesa[clau] = null; throw e; });
+    return xlsxPromesa[clau];
   }
   function envoltarExcel() {
     ['hxDescarregarCatalegExcel', 'hxDownloadBulkTemplate', 'hxProcessBulkUpload'].forEach(function (nom) {
       var f = window[nom];
       if (typeof f !== 'function' || f._hxExcel) return;
+      var completa = nom === 'hxProcessBulkUpload';
       var w = function () {
         var self = this, args = arguments;
-        return ambExcel().then(function () { return f.apply(self, args); })
+        return ambExcel(completa).then(function () { return f.apply(self, args); })
           .catch(function (e) { console.warn('No s\'ha pogut carregar el mòdul d\'Excel', e); return f.apply(self, args); });
       };
       w._hxExcel = true; window[nom] = w;
@@ -515,7 +518,7 @@
     // en obrir la finestra de càrrega massiva ja es va descarregant
     var obrir = window.hxOpenBulkUpload;
     if (typeof obrir === 'function' && !obrir._hxExcel) {
-      var o = function () { ambExcel().catch(function () { /* es tornarà a provar en fer servir l'Excel */ }); return obrir.apply(this, arguments); };
+      var o = function () { ambExcel(true).catch(function () { /* es tornarà a provar en fer servir l'Excel */ }); return obrir.apply(this, arguments); };
       o._hxExcel = true; window.hxOpenBulkUpload = o;
     }
   }
