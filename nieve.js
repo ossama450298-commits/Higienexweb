@@ -1,5 +1,6 @@
 /* Nieve de Navidad en la cabecera de la portada (#cinemaHero).
    Cae nieve y se acumula encima de los botones y en el borde de abajo.
+   Manteniendo pulsado sobre la nieve y arrastrando en horizontal se hace una bola de nieve.
    Solo del 1 de diciembre al 7 de enero; no sale si el usuario ha pedido menos
    animaciones, y se para cuando la cabecera no se ve o la pestaña está oculta. */
 (function () {
@@ -27,6 +28,7 @@
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) arrancar(); }).observe(hero);
     }
+    escuchar();
     arrancar();
     return true;
   }
@@ -109,6 +111,131 @@
     }
   }
 
+  /* ---------- Bolas de nieve ----------
+     Mantener pulsado sobre la nieve acumulada y arrastrar en horizontal: se forma una bola
+     que recoge la nieve por donde pasa. Al soltarla sigue rodando, se cae por el borde
+     hasta la siguiente superficie y al rato se derrite. */
+  var bolas = [], arrastre = null, CLICK_FUERA = false;
+
+  function alturaEn(z, x) {
+    var c = Math.floor((x - z.x) / COL);
+    return c >= 0 && c < z.h.length ? z.h[c] : 0;
+  }
+  function nieveBajo(x, y) {
+    for (var k = 0; k < zonas.length; k++) {
+      var z = zonas[k];
+      if (x < z.x || x > z.x + z.w) continue;
+      // la nieve es irregular: vale con que haya algo en unos 12 px alrededor
+      var h = 0;
+      for (var d = -12; d <= 12; d += COL) h = Math.max(h, alturaEn(z, x + d));
+      if (h > 0.8 && y >= z.y - h - 14 && y <= z.y + 8) return z;
+    }
+    return null;
+  }
+  // recoge la nieve de las columnas bajo la bola y la hace crecer
+  function recoger(b, z, ritmo) {
+    var tomado = 0, c0 = Math.floor((b.x - b.r * 0.7 - z.x) / COL), c1 = Math.floor((b.x + b.r * 0.7 - z.x) / COL);
+    for (var c = Math.max(0, c0); c <= Math.min(z.h.length - 1, c1); c++) {
+      var t = Math.min(z.h[c], ritmo); z.h[c] -= t; tomado += t;
+    }
+    if (tomado > 0) b.r = Math.min(b.max, Math.sqrt(b.r * b.r + tomado * COL * 0.9 / Math.PI));
+  }
+  function apoyar(b, z) { b.y = z.y - alturaEn(z, b.x) - b.r + 1.5; }
+
+  function pasoBolas(dt) {
+    for (var i = bolas.length - 1; i >= 0; i--) {
+      var b = bolas[i], z = b.z;
+      if (b === arrastre) {
+        var dx = b.objetivo - b.x;
+        b.vx = b.vx * 0.6 + 0.4 * dx / Math.max(dt, 0.001); b.x += dx; b.giro += dx / b.r;
+        if (z && (b.x < z.x - b.r * 0.3 || b.x > z.x + z.w + b.r * 0.3)) { b.z = null; arrastre = null; b.vx = Math.max(-500, Math.min(500, b.vx)); }
+        else if (z) { recoger(b, z, Math.abs(dx) * 0.35); apoyar(b, z); }
+        continue;
+      }
+      if (b.z) {
+        b.vx *= Math.pow(0.12, dt);
+        b.x += b.vx * dt; b.giro += b.vx * dt / b.r;
+        recoger(b, b.z, Math.abs(b.vx * dt) * 0.2);
+        if (b.x < b.z.x - b.r * 0.3 || b.x > b.z.x + b.z.w + b.r * 0.3) b.z = null;
+        else apoyar(b, b.z);
+        if (Math.abs(b.vx) < 4) b.quieta += dt;
+      } else {
+        b.vy += 900 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.giro += b.vx * dt / b.r;
+        for (var k = 0; k < zonas.length; k++) {
+          var q = zonas[k];
+          if (b.x < q.x || b.x > q.x + q.w) continue;
+          var tope = q.y - alturaEn(q, b.x) - b.r + 1.5;
+          if (b.y >= tope && b.y - b.vy * dt <= tope + 1) { b.z = q; b.y = tope; b.vy = 0; b.vx *= 0.6; break; }
+        }
+      }
+      if (b.quieta > 4) b.r -= dt * 2.5;           // se derrite
+      if (b.r < 2 || b.y - b.r > H + 20 || b.x < -60 || b.x > W + 60) bolas.splice(i, 1);
+    }
+  }
+
+  function dibujarBola(b) {
+    var g = ctx.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.1, b.x, b.y, b.r);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.7, '#eef4fa'); g.addColorStop(1, '#c9d9e8');
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath(); ctx.ellipse(b.x, b.y + b.r * 0.92, b.r * 0.8, b.r * 0.16, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.2832); ctx.fill();
+    // motas que giran, para que se vea rodar
+    ctx.fillStyle = 'rgba(160,185,210,0.55)';
+    for (var m = 0; m < 5; m++) {
+      var a = b.giro + m * 1.2566, d = b.r * (0.35 + 0.1 * (m % 3));
+      var sx = b.x + Math.cos(a) * d, sy = b.y + Math.sin(a) * d * 0.9;
+      ctx.beginPath(); ctx.arc(sx, sy, Math.max(0.8, b.r * 0.07), 0, 6.2832); ctx.fill();
+    }
+  }
+
+  function punto(e) {
+    var r = hero.getBoundingClientRect(), t = e.touches ? e.touches[0] || e.changedTouches[0] : e;
+    return { x: t.clientX - r.left, y: t.clientY - r.top };
+  }
+  function empezar(e) {
+    if (!cv || (e.button !== undefined && e.button !== 0)) return false;
+    var p = punto(e), z = nieveBajo(p.x, p.y);
+    if (!z) return false;
+    if (bolas.length >= 6) bolas.shift();
+    var b = { z: z, x: p.x, y: 0, r: 3, max: z.id === 'suelo' ? 30 : 22, vx: 0, vy: 0, giro: 0, quieta: 0, objetivo: p.x, inicio: p.x, movida: false };
+    recoger(b, z, 3); apoyar(b, z);
+    bolas.push(b); arrastre = b;
+    arrancar();
+    return true;
+  }
+  function mover(e) {
+    if (!arrastre) return false;
+    var p = punto(e);
+    arrastre.objetivo = p.x;
+    if (Math.abs(p.x - arrastre.inicio) > 5) arrastre.movida = CLICK_FUERA = true;
+    return true;
+  }
+  function soltar() {
+    if (!arrastre) return;
+    arrastre.vx = Math.max(-700, Math.min(700, arrastre.vx));
+    if (!arrastre.movida) bolas.splice(bolas.indexOf(arrastre), 1);   // un clic normal no hace bola
+    arrastre = null;
+  }
+  function escuchar() {
+    hero.addEventListener('mousedown', function (e) { if (empezar(e)) e.preventDefault(); });
+    window.addEventListener('mousemove', function (e) {
+      if (mover(e)) return;
+      var p = punto(e), sobre = p.y >= 0 && p.y <= H + 10 && nieveBajo(p.x, p.y);
+      hero.style.cursor = sobre ? 'grab' : '';
+    });
+    window.addEventListener('mouseup', soltar);
+    hero.addEventListener('touchstart', function (e) { if (e.touches.length === 1) empezar(e); }, { passive: true });
+    window.addEventListener('touchmove', function (e) { if (mover(e)) e.preventDefault(); }, { passive: false });
+    window.addEventListener('touchend', soltar);
+    window.addEventListener('touchcancel', soltar);
+    // si se ha hecho una bola encima de un botón, que al soltar no se pulse el botón
+    window.addEventListener('click', function (e) {
+      if (CLICK_FUERA) { CLICK_FUERA = false; e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    window.addEventListener('mousedown', function () { CLICK_FUERA = false; }, true);
+  }
+
   function dibujar() {
     ctx.clearRect(0, 0, W, H);
     for (var k = 0; k < zonas.length; k++) {
@@ -128,6 +255,7 @@
       ctx.fill();
       ctx.shadowBlur = 0;
     }
+    for (var j = 0; j < bolas.length; j++) dibujarBola(bolas[j]);
     for (var i = 0; i < copos.length; i++) {
       var p = copos[i];
       ctx.globalAlpha = p.a;
@@ -142,7 +270,7 @@
   function bucle(t) {
     if (!activo || !visible) { corriendo = false; return; }
     var dt = ult ? Math.min(0.05, (t - ult) / 1000) : 0.016; ult = t;
-    paso(dt, t); dibujar();
+    paso(dt, t); pasoBolas(dt); dibujar();
     requestAnimationFrame(bucle);
   }
 
